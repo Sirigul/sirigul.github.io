@@ -229,33 +229,14 @@
         <p class="muted">${esc(s.welcome || 'เลือกหน่วยการเรียนรู้เพื่ออ่านทบทวน ดูสไลด์ วิดีโอ และทำแบบฝึกหัดหลังเรียน')}</p>
         ${s.teacher ? `<p class="small muted">ครูผู้สอน: ${esc(s.teacher)}${s.school ? ' · ' + esc(s.school) : ''}</p>` : ''}
       </section>
-      <div class="quick-grid">
-      ${C.course && (C.course.description || (C.course.slides || []).length) ? `
-      <a class="card course-link" href="#/course">
-        <span class="u-icon">🧭</span>
-        <span><strong>แนะนำรายวิชา / ปฐมนิเทศ</strong><br><span class="small muted">คำอธิบายรายวิชา ตัวชี้วัด และข้อตกลงในชั้นเรียน</span></span>
-      </a>` : ''}
-      ${isStandalone() ? '' : `
-      <button class="card course-link install-link" id="installApp">
-        <span class="u-icon">📲</span>
-        <span><strong>ติดตั้งเป็นแอปบนมือถือ</strong><br><span class="small muted">ฟรี · มีไอคอนบนหน้าจอ เปิดทบทวนและเล่นเกมได้ง่าย ๆ</span></span>
-      </button>`}
-      ${gameUnits().length ? `
-      <a class="card course-link games-link" href="#/games">
-        <span class="u-icon">🎮</span>
-        <span><strong>เกมทบทวนบทเรียน</strong><br><span class="small muted">${gameUnits().length} เกม · ดาวสะสมของฉัน ⭐ ${gameStars().got}/${gameStars().max} · เหรียญรางวัล</span></span>
-      </a>` : ''}
-      ${allFiles().length ? `
-      <a class="card course-link" href="#/docs">
-        <span class="u-icon">📄</span>
-        <span><strong>ใบงานและเอกสารทุกหน่วย</strong><br><span class="small muted">ใบงาน ${allFiles().filter(x => isWorksheet(x.f)).length} ชุด · สไลด์และเอกสารประกอบ รวมไว้หน้าเดียว</span></span>
-      </a>` : ''}
-      ${hasSources() ? `
-      <a class="card course-link" href="#/sources">
-        <span class="u-icon">📚</span>
-        <span><strong>แหล่งอ้างอิง</strong><br><span class="small muted">หนังสือ เว็บไซต์ และวิดีโอที่ใช้ทำเนื้อหาทุกหน่วย</span></span>
-      </a>` : ''}
-      </div>
+      <nav class="quick-chips" aria-label="เมนูลัด">
+      ${C.course && (C.course.description || (C.course.slides || []).length) ? `<a class="chip" href="#/course">🧭 แนะนำรายวิชา</a>` : ''}
+      ${gameUnits().length ? `<a class="chip" href="#/games">🎮 เกมทบทวน <span class="chip-badge">⭐ ${gameStars().got}/${gameStars().max}</span></a>` : ''}
+      ${allFiles().length ? `<a class="chip" href="#/docs">📄 ใบงาน</a>` : ''}
+      ${hasSources() ? `<a class="chip" href="#/sources">📚 อ้างอิง</a>` : ''}
+      ${isStandalone() ? '' : `<button class="chip chip-install" id="installApp">📲 ติดตั้งแอป</button>`}
+      </nav>
+      <h2 class="units-head">📘 หน่วยการเรียนรู้</h2>
       <div class="unit-grid">
         ${units.map((u, i) => {
           const p = unitProgress(u);
@@ -277,27 +258,44 @@
   // ================= READ ALOUD (เสียงอ่านภาษาไทยของเครื่อง) =================
   const TTS = (() => {
     const synth = window.speechSynthesis, ok = !!(synth && window.SpeechSynthesisUtterance);
-    let btn = null, warned = false;
-    const voice = () => (synth.getVoices() || []).find(v => /^th/i.test(v.lang)) || null;
-    if (ok && synth.onvoiceschanged !== undefined) synth.onvoiceschanged = () => {};
+    let btn = null;
+    // รอให้เครื่องโหลดรายชื่อเสียงก่อน (Chrome/Edge โหลดช้า) แล้วเลือกเสียงภาษาไทยที่ดีที่สุด
+    const voicesReady = () => new Promise(res => {
+      const v = synth.getVoices(); if (v.length) return res(v);
+      const t = setTimeout(() => res(synth.getVoices()), 1500);
+      synth.addEventListener('voiceschanged', () => { clearTimeout(t); res(synth.getVoices()); }, { once: true });
+    });
+    const pickThai = list => {
+      const th = list.filter(v => /^th(-|_|$)/i.test(v.lang));
+      const rank = v => (/natural|premwadee|niwat/i.test(v.name) ? 0 : /google/i.test(v.name) ? 1 : /kanya|narisa/i.test(v.name) ? 2 : 3);
+      return th.sort((a, b) => rank(a) - rank(b))[0] || null;
+    };
+    const noThai = () => modal(`<h2>🔊 เครื่องนี้ยังไม่มีเสียงภาษาไทย</h2>
+      <p>ปุ่มฟังเนื้อหาใช้เสียงอ่านที่ติดมากับเครื่อง ถ้าไม่มีเสียงไทย เครื่องจะอ่านเป็นภาษาอื่น จึงยังไม่เปิดเสียงให้</p>
+      <ul class="install-steps">
+        <li><b>มือถือ Android / iPhone / iPad:</b> ส่วนใหญ่มีเสียงไทยอยู่แล้ว ลองเปิดเว็บในมือถือ</li>
+        <li><b>คอมพิวเตอร์ Windows:</b> เปิดเว็บด้วย <b>Microsoft Edge</b> (มีเสียงไทยในตัว) หรือเพิ่มภาษาไทยพร้อม "การแปลงข้อความเป็นเสียง" ใน การตั้งค่า › เวลาและภาษา › ภาษา</li>
+        <li><b>Mac:</b> การตั้งค่าระบบ › การช่วยการเข้าถึง › เนื้อหาที่พูด › เพิ่มเสียงภาษาไทย</li>
+      </ul>
+      <div class="row"><span class="spacer"></span><button class="btn primary" data-close>เข้าใจแล้ว</button></div>`);
     const clean = md => String(md || '').split('\n')
       .map(l => l.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[\[[^\]]*\]\]/g, '').replace(/^#{1,4}\s*/, '').replace(/^[-*•]\s+/, '').replace(/\*\*/g, '').replace(/[–—]/g, ' ').trim())
       .filter(Boolean);
     const chunks = lines => { const out = []; lines.forEach(l => { while (l.length > 180) { let k = l.lastIndexOf(' ', 180); if (k < 60) k = 180; out.push(l.slice(0, k)); l = l.slice(k).trim(); } if (l) out.push(l); }); return out; };
     const reset = () => { if (btn) { btn.textContent = '🔊 ฟังเรื่องนี้'; btn.classList.remove('on'); } btn = null; };
     function stop() { if (ok) synth.cancel(); reset(); }
-    function toggle(text, b) {
+    async function toggle(text, b) {
       if (!ok) return;
       if (btn === b) { stop(); return; }
       stop();
-      const v = voice();
-      if (!v && (synth.getVoices() || []).length && !warned) { warned = true; toast('เครื่องนี้อาจยังไม่มีเสียงภาษาไทย ลองเปิดในมือถือ หรือเพิ่มเสียงภาษาไทยในการตั้งค่าเครื่อง', 4500); }
+      const v = pickThai(await voicesReady());
+      if (!v) { noThai(); return; }
       btn = b; b.textContent = '⏹ หยุดฟัง'; b.classList.add('on');
       const parts = chunks(clean(text)); let i = 0;
       const next = () => {
         if (btn !== b) return;
         if (i >= parts.length) { reset(); return; }
-        const u = new SpeechSynthesisUtterance(parts[i++]); u.lang = 'th-TH'; if (v) u.voice = v; u.rate = .95;
+        const u = new SpeechSynthesisUtterance(parts[i++]); u.voice = v; u.lang = v.lang; u.rate = .95;
         u.onend = next; u.onerror = () => { if (btn === b) reset(); };
         synth.speak(u);
       };
