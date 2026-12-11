@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ร้านน้ำปั่นของฉัน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&family=Prompt:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="g.css">
+<style>
+  body { background: #fff4f0; }
+  .awning { height: 26px; border-radius: 0 0 16px 16px; background: repeating-linear-gradient(90deg, #f43f5e 0 34px, #fff 34px 68px); box-shadow: 0 4px 8px rgba(0,0,0,.1); margin: -14px -14px 12px; }
+  .counter { display: flex; gap: 14px; align-items: flex-start; background: linear-gradient(#fff, #ffe9e3); border-radius: 20px; padding: 14px; border: 2px solid #fecdd3; position: relative; }
+  .cust { font-size: 4rem; line-height: 1; animation: walkin .5s ease-out; flex: none; }
+  @keyframes walkin { from { transform: translateX(-60px); opacity: 0; } }
+  .bubble { position: relative; background: #fff; border-radius: 16px; padding: 10px 14px; border: 2px solid #fda4af; flex: 1; font-size: 1.05rem; }
+  .bubble::before { content: ''; position: absolute; left: -12px; top: 18px; border: 6px solid transparent; border-right-color: #fda4af; border-width: 8px 12px 8px 0; }
+  .bubble small { color: #9f1239; font-weight: 700; display: block; }
+  .patience { margin-top: 8px; }
+  .patience i { background: linear-gradient(90deg, #ef4444, #f59e0b, #22c55e); }
+  .q-line { display: flex; gap: 6px; align-items: center; margin-top: 8px; font-size: 1.6rem; min-height: 32px; }
+  .q-line span { opacity: .55; }
+  .step { margin-top: 14px; }
+  .step h3 { display: flex; align-items: center; gap: 8px; }
+  .step h3 .n { background: #f43f5e; color: #fff; border-radius: 50%; width: 30px; height: 30px; display: inline-grid; place-items: center; font-size: 1rem; }
+  .menu { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .menu button { background: #fff; border: 2px solid #fecdd3; border-radius: 16px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-weight: 600; font-size: .95rem; line-height: 1.25; min-height: 96px; }
+  .menu button .e { font-size: 2.2rem; }
+  .menu button:hover { border-color: #f43f5e; }
+  .menu button.no { opacity: .35; pointer-events: none; }
+  .pourwrap { display: flex; align-items: flex-end; justify-content: center; gap: 24px; }
+  .glass { position: relative; width: 120px; height: 190px; border: 5px solid #94a3b8; border-top: 0; border-radius: 0 0 26px 26px; background: rgba(255,255,255,.7); overflow: hidden; }
+  .glass .liq { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: var(--liq, #fb923c); transition: background .2s; }
+  .glass .mark { position: absolute; left: -4px; right: -4px; bottom: 75%; border-top: 3px dashed #16a34a; }
+  .glass .mark::after { content: '3/4'; position: absolute; right: -40px; top: -12px; font-weight: 800; color: #16a34a; }
+  .glass.over { border-color: #dc2626; }
+  .pourbtn { width: 130px; height: 130px; border-radius: 50%; border: 0; background: radial-gradient(circle at 35% 30%, #fb7185, #e11d48); color: #fff; font-weight: 800; font-size: 1.1rem; box-shadow: 0 6px 0 #9f1239; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .pourbtn:active, .pourbtn.on { transform: translateY(4px); box-shadow: 0 2px 0 #9f1239; }
+  .sides { display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .sides .who { font-size: 3.6rem; }
+  .sides button { min-width: 120px; }
+  .coins { font-weight: 800; }
+  .rate { font-size: 2rem; }
+  .sum li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<main class="g-wrap" id="app"></main>
+<script src="g.js"></script>
+<script>
+(function () {
+  const { $, $$, esc, shuffle, pick, sfx } = G;
+  G.frame({ unit: 'u2', title: '🥤 ร้านน้ำปั่นของฉัน', color: '#e11d48' });
+  const app = $('#app');
+
+  // เครื่องดื่ม (ชื่อ, อีโมจิ, สีน้ำ)
+  const D = {
+    milk: ['นมสด', '🥛', '#f8fafc'], veg: ['น้ำผักผลไม้ปั่น', '🥬', '#84cc16'], ginger: ['น้ำขิง', '🫚', '#facc15'],
+    melon: ['น้ำแตงโมปั่น', '🍉', '#fb7185'], pandan: ['น้ำใบเตย', '🌿', '#86efac'], guava: ['น้ำฝรั่ง', '🍏', '#d9f99d'],
+    pine: ['น้ำสับปะรด', '🍍', '#fde047'], pome: ['น้ำทับทิม', '🧃', '#be123c'], tomato: ['น้ำมะเขือเทศ', '🍅', '#ef4444'],
+    carrot: ['น้ำแครอท', '🥕', '#fb923c'], orange: ['น้ำส้ม', '🍊', '#fdba74'], apple: ['น้ำแอปเปิล', '🍎', '#fef08a'],
+    grape: ['น้ำองุ่นแดง', '🍇', '#7e22ce'], beet: ['น้ำบีทรูท', '🟣', '#9d174d'], mix: ['น้ำผลไม้รวม', '🍹', '#fb923c'],
+    soda: ['น้ำอัดลม', '🥤', '#78350f'], icecoffee: ['กาแฟเย็นหวานจัด', '🧋', '#a16207'], beer: ['เบียร์', '🍺', '#f59e0b'],
+  };
+  // ลูกค้า: ความต้องการจากบทเรียน → เครื่องดื่มที่ถูก, ภาชนะ (hot/cold/party)
+  const CUST = [
+    { e: '👦', n: 'น้องภูมิ ม.1', say: 'ผมกำลังโต อยากได้เครื่องดื่มที่เหมาะกับเด็กวัยเรียนครับ', ok: ['milk'], t: 'cold', why: 'นมสดเหมาะกับเด็กวัยเรียนที่กำลังเจริญเติบโต' },
+    { e: '👵', n: 'คุณยายมาลี', say: 'ช่วงนี้ยายขับถ่ายไม่ค่อยปกติเลยจ้ะ', ok: ['veg'], t: 'cold', why: 'น้ำผักผลไม้เหมาะกับผู้สูงอายุที่ขับถ่ายไม่ปกติ' },
+    { e: '👨', n: 'ลุงสมชาย', say: 'กินข้าวมาแน่นท้อง ท้องอืด ท้องเฟ้อไปหมด', ok: ['ginger'], t: 'hot', why: 'น้ำขิงเหมาะกับคนที่ท้องอืด ท้องเฟ้อ' },
+    { e: '🧑‍🌾', n: 'พี่ชาวสวน', say: 'วันนี้ร้อนมาก! อยากได้อะไรเย็น ๆ แก้ร้อนใน กระหายน้ำ', ok: ['melon'], t: 'cold', why: 'น้ำแตงโมแก้ร้อนใน กระหายน้ำ และอากาศร้อนควรเสิร์ฟเครื่องดื่มเย็น' },
+    { e: '🥶', n: 'พี่เมย์', say: 'ฝนตกทั้งวัน หนาวสั่นเลย ขอเครื่องดื่มอุ่น ๆ หน่อยค่ะ', ok: ['pandan', 'ginger'], t: 'hot', why: 'อากาศเย็นควรจัดเครื่องดื่มอุ่น เช่น น้ำใบเตยหรือน้ำขิง' },
+    { e: '👩', n: 'คุณแนน', say: 'อยากได้น้ำผลไม้ที่วิตามินซีสูงที่สุดค่ะ', ok: ['guava'], t: 'cold', why: 'น้ำฝรั่งมีวิตามินซีสูง' },
+    { e: '🧑‍🎤', n: 'นักร้องหมอลำ', say: 'ไอ เจ็บคอ ร้องเพลงมาทั้งคืน อยากให้โล่งคอ', ok: ['pine', 'beet'], t: 'cold', why: 'น้ำสับปะรดและน้ำบีทรูทช่วยบรรเทาอาการไอ เจ็บคอ' },
+    { e: '👩‍🦰', n: 'พี่ฝ้าย', say: 'อยากบำรุงเลือด ให้เลือดไหลเวียนดีค่ะ', ok: ['pome'], t: 'cold', why: 'น้ำทับทิมช่วยบำรุงเลือด ทำให้เลือดไหลเวียนดี' },
+    { e: '🧓', n: 'คุณตาเปี๊ยก', say: 'อยากได้น้ำที่มีสารต้านอนุมูลอิสระ ชะลอความเสื่อมของเซลล์', ok: ['tomato'], t: 'cold', why: 'น้ำมะเขือเทศมีไลโคปีน เป็นสารต้านอนุมูลอิสระ' },
+    { e: '😬', n: 'น้องโอ๊ต', say: 'ผมกลัวฟันผุ มีน้ำอะไรช่วยต่อสู้แบคทีเรียในช่องปากไหม', ok: ['carrot'], t: 'cold', why: 'น้ำแครอทช่วยต่อสู้แบคทีเรียในช่องปาก ป้องกันฟันผุ' },
+    { e: '👱‍♀️', n: 'พี่ปุยฝ้าย', say: 'ผมร่วงเยอะมาก อยากให้เส้นผมแข็งแรงค่ะ', ok: ['orange'], t: 'cold', why: 'น้ำส้มมีโฟเลต ช่วยให้เส้นผมแข็งแรง ป้องกันผมร่วง' },
+    { e: '🧑‍💻', n: 'พี่โปรแกรมเมอร์', say: 'ทำงานหนัก อยากให้ความจำและสมาธิดีขึ้น', ok: ['apple'], t: 'cold', why: 'น้ำแอปเปิลมีสารที่ช่วยเรื่องความจำและสมาธิ' },
+    { e: '🧔', n: 'ลุงเด่น', say: 'หมอบอกว่ากรดยูริกสูง อยากให้ไตทำงานไม่หนัก', ok: ['grape'], t: 'cold', why: 'น้ำองุ่นแดงช่วยลดกรดยูริกในเลือด ไตทำงานไม่หนัก' },
+    { e: '👨‍🏫', n: 'ครูประจำชั้น', say: 'จัดงานเลี้ยงในโรงเรียน ขอเครื่องดื่มให้นักเรียนทั้งห้องเลยครับ', ok: ['mix'], t: 'party', bad: 'beer', why: 'งานในโรงเรียนหรืองานที่วัด ต้องหลีกเลี่ยงเครื่องดื่มที่มีแอลกอฮอล์ และงานเลี้ยงใช้อ่างแก้วใบใหญ่' },
+  ];
+  const GLASS = {
+    hot: ['☕', 'ถ้วยกระเบื้องมีหูจับและจานรอง'], cold: ['🥛', 'แก้วใสทรงสูง'], party: ['🫕', 'อ่างแก้วใบใหญ่'], plastic: ['🥤', 'แก้วพลาสติกบาง ๆ'],
+  };
+  const GLASS_WHY = { hot: 'เครื่องดื่มร้อนใช้ถ้วยกระเบื้องหรือแก้วทนร้อนมีหูจับและจานรอง ห้ามใช้แก้วพลาสติก', cold: 'เครื่องดื่มเย็นใช้แก้วใสทรงสูง', party: 'งานเลี้ยงใช้อ่างแก้วใบใหญ่' };
+  const GARNISH = { good: [['🌿', 'ใบสะระแหน่ล้างสะอาด'], ['🍋', 'ชิ้นผลไม้ฝานบาง ๆ'], ['🍍', 'สับปะรดชิ้นสามเหลี่ยมเสียบปากแก้ว']], bad: [['✨', 'กากเพชรสีรุ้ง'], ['🌸', 'ดอกไม้พลาสติก'], ['🖍️', 'สีผสมอาหารสีสะท้อนแสง']] };
+  const N_CUST = 6, PATIENCE = 55;
+
+  let coins, ratings, review, timer;
+  function hud() { G.hud(`<span class="coins">🪙 ${coins}</span><span>${ratings.length}/${N_CUST}</span>`); }
+
+  function intro() {
+    clearInterval(timer); G.hud('');
+    const b = G.best('u2');
+    app.innerHTML = `<div class="g-card g-center"><div class="awning"></div>
+      <div class="g-hero">🍹🍉🥛</div><h1>ร้านน้ำปั่นของฉัน</h1>
+      <p>วันนี้ร้านเปิดวันแรก! ลูกค้า ${N_CUST} คนกำลังมา แต่ละคนมีความต้องการไม่เหมือนกัน</p>
+      <ol class="g-how">
+        <li>ฟังลูกค้า แล้ว<b>เลือกเครื่องดื่มให้เหมาะ</b>กับร่างกาย อากาศ และโอกาส</li>
+        <li>เลือก<b>ภาชนะ</b>ให้ถูก แล้ว<b>กดค้างเพื่อเท</b> ให้ได้ <b>3 ใน 4 ส่วนของแก้ว</b></li>
+        <li>ตกแต่งด้วยวัสดุธรรมชาติ แล้ว<b>เสิร์ฟให้ถูกด้าน</b> ทำดีได้ทิปเพิ่ม!</li>
+      </ol>
+      <button class="g-btn big" id="go" style="background:#e11d48">🏪 เปิดร้าน!</button>
+      ${b.best ? `<div class="g-best">🏆 รายได้สูงสุด ${b.best} เหรียญ</div>` : ''}</div>`;
+    $('#go').onclick = () => { sfx.pop(); start(); };
+  }
+  function start() { coins = 0; ratings = []; review = []; const q = pick(CUST, N_CUST); serve(q, 0); }
+
+  function serve(queue, idx) {
+    const c = queue[idx];
+    let patience = PATIENCE, mistakes = 0, tip = 0, gone = false, reviewed = false;
+    const addReview = () => { if (!reviewed) { reviewed = true; review.push(`${c.e} ${esc(c.say)} → <b>${esc(D[c.ok[0]][0])}</b> (${esc(c.why)})`); } };
+    app.innerHTML = `<div class="awning"></div>
+      <div class="counter"><div class="cust">${c.e}</div>
+        <div class="bubble"><small>${esc(c.n)} · ลูกค้าคนที่ ${idx + 1}</small>${esc(c.say)}
+          <div class="g-bar patience"><i style="width:100%"></i></div></div></div>
+      <div class="q-line">${queue.slice(idx + 1).map(x => `<span>${x.e}</span>`).join('')}</div>
+      <div id="step" class="step"></div>`;
+    hud();
+    const pbar = $('.patience i');
+    clearInterval(timer);
+    timer = setInterval(() => {
+      patience -= .5; pbar.style.width = Math.max(0, patience / PATIENCE * 100) + '%';
+      if (patience <= 0 && !gone) { gone = true; clearInterval(timer); sfx.bad(); G.toast(`😠 ${esc(c.n)} รอนานเกินไป เดินออกจากร้านแล้ว`, 'bad', 2200); ratings.push(1); addReview(); hud(); setTimeout(next, 2000); }
+    }, 500);
+    const hurt = (el, msg, why) => { mistakes++; patience -= 3; sfx.bad(); G.shake(el); G.toast(msg + (why ? '<br><small>' + why + '</small>' : ''), 'bad', 2600); };
+    const next = () => { clearInterval(timer); idx + 1 < queue.length ? serve(queue, idx + 1) : end(); };
+
+    // 1) เลือกเมนู
+    const others = shuffle(Object.keys(D).filter(k => !c.ok.includes(k) && k !== 'beer' && !(c.t === 'hot' && ['pandan', 'ginger'].includes(k))));
+    const menu = shuffle([c.ok[0], ...(c.bad ? [c.bad] : []), ...others.slice(0, c.bad ? 4 : 5)]);
+    step(1, 'เลือกเครื่องดื่มให้เหมาะกับลูกค้า', `<div class="menu">${menu.map(k => `<button data-k="${k}"><span class="e">${D[k][1]}</span>${D[k][0]}</button>`).join('')}</div>`);
+    let drink = null;
+    $$('.menu button').forEach(b => b.onclick = () => {
+      if (gone) return; const k = b.dataset.k;
+      if (c.ok.includes(k)) { sfx.good(); drink = k; G.floatAt(b, '✓'); setTimeout(() => !gone && chooseGlass(), 350); }
+      else { hurt(b, k === 'beer' ? '🚫 งานโรงเรียนห้ามเครื่องดื่มแอลกอฮอล์!' : `🙅 "${D[k][0]}" ยังไม่ตรงกับที่ลูกค้าต้องการ`); b.classList.add('no'); addReview(); }
+    });
+
+    function chooseGlass() {
+      const opts = shuffle(['hot', 'cold', 'party', 'plastic']);
+      step(2, `เลือกภาชนะใส่ ${D[drink][0]} ${c.t === 'hot' ? '(เสิร์ฟร้อน ♨️)' : c.t === 'party' ? '(งานเลี้ยงคนเยอะ 🎉)' : '(เสิร์ฟเย็น 🧊)'}`,
+        `<div class="menu">${opts.map(k => `<button data-k="${k}"><span class="e">${GLASS[k][0]}</span>${GLASS[k][1]}</button>`).join('')}</div>`);
+      $$('.menu button').forEach(b => b.onclick = () => {
+        if (gone) return; if (b.dataset.k === c.t) { sfx.good(); G.floatAt(b, '✓'); setTimeout(() => !gone && pour(), 350); }
+        else { hurt(b, '🙅 ภาชนะนี้ยังไม่เหมาะ', GLASS_WHY[c.t]); b.classList.add('no'); }
+      });
+    }
+
+    function pour() {
+      step(3, 'กดค้างเพื่อเท ปล่อยมือเมื่อถึงเส้น 3/4', `<div class="pourwrap"><div class="glass" style="--liq:${D[drink][2]}"><div class="liq"></div><div class="mark"></div></div><button class="pourbtn">กดค้าง<br>เพื่อเท 🫗</button></div><p class="g-center" id="pmsg">💡 เทประมาณ <b>3 ใน 4 ส่วนของแก้ว</b> ไม่เต็มแก้ว</p>`);
+      const liq = $('.liq'), btn = $('.pourbtn');
+      let level = 0, raf = null, last = 0, done = false;
+      const tick = t => { if (last) level += (t - last) / 1000 * 38; last = t; liq.style.height = Math.min(level, 104) + '%'; if (level >= 104) { stop(); return; } raf = requestAnimationFrame(tick); };
+      const startP = e => { if (done || gone) return; e.preventDefault(); btn.classList.add('on'); last = 0; raf = requestAnimationFrame(tick); sfx.tap(); };
+      const stop = () => {
+        if (done || raf == null) return; cancelAnimationFrame(raf); raf = null; btn.classList.remove('on');
+        if (level < 8) return; done = true;
+        const d = Math.abs(level - 75);
+        let msg;
+        if (level >= 100) { $('.glass').classList.add('over'); msg = '💦 ล้นแก้ว! เลอะโต๊ะหมดเลย'; hurt(btn, msg, 'ควรเทประมาณ 3 ใน 4 ส่วนของแก้ว'); }
+        else if (d <= 7) { tip += 10; sfx.coin(); msg = '🎯 เป๊ะมาก! พอดี 3/4 แก้ว ทิป +10'; G.toast(msg, 'good'); }
+        else if (d <= 15) { tip += 4; sfx.good(); msg = '👍 ใกล้เคียง ทิป +4'; G.toast(msg, 'good'); }
+        else { msg = level < 75 ? '😕 น้อยไปหน่อย' : '😕 มากไปหน่อย'; hurt(btn, msg, 'ควรเทประมาณ 3 ใน 4 ส่วนของแก้ว'); }
+        setTimeout(() => !gone && garnish(), 1100);
+      };
+      btn.addEventListener('pointerdown', startP); btn.addEventListener('pointerup', stop); btn.addEventListener('pointerleave', stop); btn.addEventListener('pointercancel', stop);
+      btn.addEventListener('contextmenu', e => e.preventDefault());
+    }
+
+    function garnish() {
+      const good = pick(GARNISH.good, 1)[0], opts = shuffle([['g', ...good], ...pick(GARNISH.bad, 2).map(x => ['b', ...x])]);
+      step(4, 'ตกแต่งแก้วให้น่าดื่ม', `<div class="menu">${opts.map(o => `<button data-k="${o[0]}"><span class="e">${o[1]}</span>${o[2]}</button>`).join('')}</div>`);
+      $$('.menu button').forEach(b => b.onclick = () => {
+        if (gone) return; if (b.dataset.k === 'g') { tip += 5; sfx.good(); G.floatAt(b, 'ทิป +5'); setTimeout(() => !gone && serveSide(), 400); }
+        else { hurt(b, '🙅 ควรใช้วัสดุธรรมชาติที่ไม่เป็นอันตราย', 'เช่น ผักผลไม้ที่ใช้ทำเครื่องดื่มนั้น หรือใบสะระแหน่ที่ล้างสะอาด'); b.classList.add('no'); }
+      });
+    }
+
+    function serveSide() {
+      step(5, 'เสิร์ฟเครื่องดื่มทางไหนของลูกค้า', `<div class="sides"><button class="g-btn ghost" data-s="L">⬅️ ซ้ายมือ</button><div class="who">${c.e}</div><button class="g-btn ghost" data-s="R">ขวามือ ➡️</button></div><p class="g-center small">(มองจากฝั่งลูกค้า)</p>`);
+      $$('.sides button').forEach(b => b.onclick = () => {
+        if (gone) return; if (b.dataset.s === 'R') { tip += 5; finish(); }
+        else { hurt(b, '🙅 ต้องเสิร์ฟและเก็บภาชนะทางขวามือของผู้รับบริการ'); }
+      });
+    }
+
+    function finish() {
+      if (gone) return; gone = true; clearInterval(timer);
+      const r = Math.max(1, 5 - mistakes), earn = 20 + Math.max(0, tip - mistakes * 3);
+      coins += earn; ratings.push(r); sfx.coin(); hud();
+      step('✓', 'เสิร์ฟสำเร็จ!', `<div class="g-card g-center g-pop"><div class="rate">${'⭐'.repeat(r)}${'<span style="opacity:.2">⭐</span>'.repeat(5 - r)}</div><p>${esc(c.n)}: "${r >= 4 ? 'อร่อยมาก ถูกใจสุด ๆ!' : r >= 3 ? 'ก็ดีนะ' : 'เกือบไม่ได้กินแล้ว...'}"</p><p class="coins">ได้ 🪙 ${earn} เหรียญ</p><p class="small">📖 ${esc(c.why)}</p><button class="g-btn" id="nx">${idx + 1 < queue.length ? 'เรียกลูกค้าคนต่อไป ›' : 'ปิดร้าน ดูสรุปผล ›'}</button></div>`);
+      $('#nx').onclick = () => { sfx.pop(); next(); };
+    }
+  }
+
+  function step(n, title, html) { $('#step').innerHTML = `<h3><span class="n">${n}</span>${esc(title)}</h3>${html}`; }
+
+  function end() {
+    clearInterval(timer);
+    const avg = ratings.reduce((a, b) => a + b, 0) / ratings.length;
+    const stars = avg >= 4.5 ? 3 : avg >= 3.5 ? 2 : 1;
+    G.end({ host: app, key: 'u2', emoji: stars === 3 ? '🏆🍹' : '🍹', title: stars === 3 ? 'ร้านดังทั้งตำบล!' : stars === 2 ? 'ร้านมีลูกค้าประจำแล้ว!' : 'พรุ่งนี้สู้ใหม่!',
+      score: coins, scoreLabel: `รายได้วันนี้ (เหรียญ) · รีวิวเฉลี่ย ${avg.toFixed(1)} ⭐`, stars, review, again: () => { sfx.pop(); start(); } });
+  }
+  intro();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ฟาร์มนี้ต้องรอด</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&family=Prompt:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="g.css">
+<style>
+  body { background: #eaf7d9; }
+  .sky { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .sky h2 { margin: 0; }
+  .daybar { flex: 1; min-width: 150px; height: 16px; border-radius: 99px; background: #fff; overflow: hidden; box-shadow: inset 0 0 0 2px #cde8b5; }
+  .daybar i { display: block; height: 100%; background: linear-gradient(90deg, #fde047, #fb923c, #6366f1); transition: width .25s linear; }
+  .stats { display: flex; gap: 10px; align-items: center; font-weight: 700; flex-wrap: wrap; margin-bottom: 10px; }
+  .stats .hp { flex: 1; min-width: 130px; }
+  .stats .hp .g-bar i { background: linear-gradient(90deg, #ef4444, #22c55e); }
+  .farm { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tile { position: relative; border: 0; border-radius: 22px; min-height: 170px; padding: 10px; color: #1f2430; text-align: left; overflow: hidden; box-shadow: 0 6px 0 rgba(0,0,0,.12); transition: transform .1s; }
+  .tile:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(0,0,0,.12); }
+  .tile.coop { background: linear-gradient(#ffe9b8, #f6c97a); }
+  .tile.fish { background: radial-gradient(ellipse at 50% 65%, #60a5fa 0 45%, #86c96b 46%); }
+  .tile.frog { background: radial-gradient(ellipse at 50% 65%, #5eead4 0 42%, #a3d977 43%); }
+  .tile.pig { background: linear-gradient(#fbcfe8, #d6a77a 60%); }
+  .tile .name { font-family: var(--head); font-weight: 600; background: rgba(255,255,255,.75); padding: 2px 10px; border-radius: 99px; display: inline-block; }
+  .tile .animals { font-size: 2.2rem; margin: 14px 0 8px; display: flex; gap: 4px; justify-content: center; }
+  .tile .animals span { display: inline-block; animation: bob 1.6s ease-in-out infinite; }
+  .tile .animals span:nth-child(2) { animation-delay: -.5s; } .tile .animals span:nth-child(3) { animation-delay: -1s; }
+  @keyframes bob { 50% { transform: translateY(-6px); } }
+  .tile.sick .animals span { animation: none; filter: grayscale(.6); }
+  .tile .prog { height: 10px; border-radius: 99px; background: rgba(255,255,255,.6); overflow: hidden; }
+  .tile .prog i { display: block; height: 100%; background: #16a34a; }
+  .tile .ready { position: absolute; right: 8px; top: 6px; font-size: 2rem; animation: pulse .8s ease-in-out infinite; background: #fff; border-radius: 50%; width: 52px; height: 52px; display: grid; place-items: center; box-shadow: 0 3px 10px rgba(0,0,0,.2); }
+  .tile .alert { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 2.4rem; background: #fff7ed; border: 3px solid #f97316; border-radius: 18px; padding: 2px 12px; animation: pulse .6s ease-in-out infinite; z-index: 3; }
+  @keyframes pulse { 50% { transform: scale(1.12); } }
+  .tile .alert { animation-name: pulse2; } @keyframes pulse2 { 50% { transform: translate(-50%, -50%) scale(1.12); } }
+  .barn { display: flex; gap: 10px; align-items: center; margin-top: 12px; background: #fff; border-radius: 18px; padding: 10px 12px; border: 2px solid #cde8b5; flex-wrap: wrap; }
+  .barn .inv { flex: 1; display: flex; gap: 12px; font-size: 1.3rem; font-weight: 700; flex-wrap: wrap; }
+  .truck { background: #16a34a; }
+  .tip { color: #4b5563; font-size: .95rem; margin-top: 8px; }
+  .daysum { text-align: center; }
+  .daysum .big { font-size: 2.4rem; font-weight: 800; color: #16a34a; }
+  @media (max-width: 520px) { .tile { min-height: 150px; } .tile .animals { font-size: 1.8rem; } }
+</style>
+</head>
+<body>
+<main class="g-wrap" id="app"></main>
+<script src="g.js"></script>
+<script>
+(function () {
+  const { $, $$, esc, shuffle, pick, sfx } = G;
+  G.frame({ unit: 'u3', title: '🐔 ฟาร์มนี้ต้องรอด', color: '#15803d' });
+  const app = $('#app');
+
+  const Q = (q, c, x) => ({ q, choices: c, answer: 0, explain: x });
+  const PENS = {
+    coop: { name: '🐔 เล้าไก่ไข่', animals: ['🐔', '🐓', '🐔'], prod: '🥚', each: 3, price: 4, sec: 6, unit: 'ฟอง',
+      ev: [
+        Q('อากาศร้อนจัด! ไก่หายใจหอบ ไข่ฟองเล็กและเปลือกบาง ควรทำอย่างไร', ['ทำให้โรงเรือนโปร่ง ระบายอากาศดี อาจเปิดพัดลมช่วย', 'ปิดโรงเรือนให้มิดชิด', 'งดให้น้ำ เพื่อไม่ให้ไก่ท้องอืด'], 'ไก่ไม่มีต่อมเหงื่อ ระบายความร้อนด้วยการหายใจหอบ ถ้าร้อนเกินไปจะกินอาหารน้อยลง ไข่ฟองเล็ก เปลือกบาง'),
+        Q('ไก่ไข่น้อยลงเพราะแสงไม่พอ แม่ไก่ระยะให้ไข่ต้องการแสงวันละเท่าไร', ['14 – 16 ชั่วโมง (แสงธรรมชาติรวมแสงไฟ)', '6 – 8 ชั่วโมง', '24 ชั่วโมงไม่ให้หยุดเลย'], 'แม่ไก่ต้องการแสงสว่างวันละ 14 – 16 ชั่วโมง จึงจะให้ไข่ได้ดี'),
+        Q('พบไก่ตายและไข่แตกในเล้า ควรทำอย่างไร', ['นำไก่ตายและไข่แตกออกจากเล้าทันที และกลับแกลบบ่อย ๆ', 'ปล่อยไว้ เดี๋ยวก็หายไปเอง', 'ให้ไก่ตัวอื่นกินเป็นอาหาร'], 'เป็นหลักการป้องกันโรค ไม่ให้เชื้อโรคแพร่ในฝูง'),
+        Q('เพื่อนบ้านขอเข้ามาดูเล้าไก่ ควรทำอย่างไร', ['ให้สวมเสื้อคลุมและรองเท้าบู๊ตก่อนเข้าฟาร์ม', 'ให้เดินเข้าไปได้เลย', 'ให้อุ้มไก่ไปเล่นที่บ้าน'], 'สวมเสื้อคลุมและรองเท้าบู๊ตขณะอยู่ในฟาร์ม ช่วยป้องกันเชื้อโรคจากภายนอก'),
+        Q('ถึงกำหนดป้องกันโรคให้ไก่แล้ว ควรทำอะไร', ['ทำวัคซีนตามโปรแกรม', 'รอให้ไก่ป่วยก่อนค่อยรักษา', 'ให้ยาปฏิชีวนะทุกวัน'], 'การทำวัคซีนตามโปรแกรมเป็นหลักการป้องกันโรคที่สำคัญ'),
+        Q('อยากให้ไข่แดงมีสีสวย ภูมิปัญญาชาวบ้านแนะนำให้เสริมอาหารใด', ['มะละกอสุก', 'ข้าวสารอย่างเดียว', 'ขนมกรุบกรอบ'], 'ภูมิปัญญาชาวบ้านให้กินมะละกอสุกช่วยให้ไข่แดงสีสวย ผักตำลึงช่วยให้ไข่ฟองโต'),
+        Q('รับไก่ฝูงใหม่เข้าเล้า เมื่อไก่เข้าเล้าแล้ว ควรให้อะไรก่อน', ['ให้น้ำก่อน (ประมาณ 1 ชั่วโมง) แล้วจึงให้อาหาร (ประมาณ 3 ชั่วโมง)', 'ให้อาหารเต็มที่ทันที ยังไม่ต้องให้น้ำ', 'ยังไม่ต้องให้อะไรเลย 1 วัน'], 'เมื่อไก่เข้าเล้าประมาณ 1 ชั่วโมง เริ่มให้น้ำ และประมาณ 3 ชั่วโมงจึงให้อาหาร'),
+        Q('ย้ายไก่ฝูงเก่าออกแล้ว จะนำฝูงใหม่เข้า ควรพักเล้าอย่างน้อยกี่สัปดาห์', ['อย่างน้อย 2 สัปดาห์', 'ไม่ต้องพัก นำเข้าได้ทันที', '1 วัน'], 'เมื่อย้ายฝูง ต้องพักเล้าอย่างน้อย 2 สัปดาห์ เพื่อตัดวงจรเชื้อโรค'),
+      ] },
+    fish: { name: '🐟 บ่อปลานิล', animals: ['🐟', '🐠', '🐟'], prod: '🐟', each: 1, price: 25, sec: 13, unit: 'ตัว',
+      ev: [
+        Q('ขุดบ่อใหม่เสร็จ แต่ดินเป็นกรด ควรแก้อย่างไรก่อนปล่อยปลา', ['โรยปูนขาว', 'โรยเกลือแกง', 'ใส่ปุ๋ยยูเรียเยอะ ๆ'], 'บ่อใหม่ดินมักเป็นกรด ให้โรยปูนขาวปรับสภาพดิน'),
+        Q('อยากให้ปลาโตเร็ว ควรให้อาหารเสริมเท่าไร', ['ประมาณ 5% ของน้ำหนักปลา ไม่มากเกินไป', 'ให้มากที่สุดเท่าที่ทำได้', 'ไม่ต้องให้เลย'], 'ถ้าให้อาหารมากเกินไป อาหารที่เหลือจะทำให้น้ำเน่าเสีย'),
+        Q('บ่อเก่ามีผักตบชวาเต็ม และมีปลาช่อน ปลาดุกอยู่ ควรทำอย่างไร', ['กำจัดวัชพืชและศัตรูของปลาก่อนเลี้ยง', 'ปล่อยลูกปลานิลลงไปเลย', 'เติมน้ำให้ลึกขึ้นอย่างเดียว'], 'บ่อเก่าต้องกำจัดวัชพืช เช่น ผักตบชวา และศัตรู เช่น ปลาช่อน ปลาดุก'),
+        Q('น้ำในบ่อใสแจ๋ว ไม่มีอาหารธรรมชาติให้ปลากินเลย ควรทำอย่างไร', ['ใส่ปุ๋ยคอกที่ตากแห้งแล้ว ให้เกิดพืชเล็ก ๆ จนน้ำเป็นสีเขียว', 'ใส่น้ำยาล้างจาน', 'สูบน้ำทิ้งให้หมด'], 'ใส่ปุ๋ยคอกเพื่อให้เกิดอาหารธรรมชาติ น้ำสีเขียวแสดงว่ามีพืชเล็ก ๆ มาก'),
+        Q('ลูกปลานิลมาส่งแล้ว ควรปล่อยลงบ่ออย่างไร', ['ปล่อยตอนเช้าหรือเย็น ค่อย ๆ ให้ปลาปรับตัวกับน้ำใหม่', 'เทลงบ่อทันทีตอนเที่ยงแดดจัด', 'แช่ไว้ในถุงข้ามคืนก่อน'], 'ปล่อยปลาตอนเช้าหรือเย็น และค่อย ๆ ให้ปลาปรับตัวกับน้ำใหม่ก่อน'),
+        Q('แม่ปลานิลดูแลไข่อย่างไร', ['อมไข่ไว้ในปากจนฟักเป็นตัว', 'ทิ้งไข่ไว้ลอยน้ำ', 'ฝังไข่ไว้ในโคลน'], 'แม่ปลาอมไข่ไว้ในปากประมาณ 4 – 5 วันจนไข่ฟักเป็นตัว'),
+      ] },
+    frog: { name: '🐸 บ่อกบ', animals: ['🐸', '🐸', '🐸'], prod: '🐸', each: 1, price: 18, sec: 10, unit: 'ตัว',
+      ev: [
+        Q('กบตัวใหญ่กำลังไล่กินกบตัวเล็ก! ควรทำอย่างไร', ['คัดขนาดลูกกบทุก 2 สัปดาห์ แยกตัวใหญ่ตัวเล็ก', 'ให้อาหารน้อยลง', 'ปล่อยไว้ตามธรรมชาติ'], 'กบตัวใหญ่จะกินตัวเล็ก จึงต้องคัดขนาดให้บ่อเดียวกันมีขนาดใกล้เคียงกัน'),
+        Q('กบหลายตัวขาแดง ซึม เป็นโรคขาแดง ควรทำอย่างไร', ['รักษาความสะอาดบ่อและน้ำ นำกบป่วยหรือกบตายออกทันที', 'ปล่อยกบป่วยไว้รวมกับตัวอื่น', 'ทาสีแดงที่ขากบตัวอื่น'], 'โรคขาแดงเกิดจากเชื้อแบคทีเรียในน้ำที่ไม่สะอาด'),
+        Q('น้ำในบ่อกบเริ่มเหม็น ควรถ่ายเทน้ำอย่างไร', ['เติมน้ำใหม่ก่อน แล้วจึงปล่อยน้ำเก่าออก', 'ปล่อยน้ำออกให้หมดก่อนแล้วตากบ่อไว้ 3 วัน', 'ไม่ต้องเปลี่ยนน้ำ'], 'ถ่ายเทน้ำให้สะอาดเสมอ โดยเติมน้ำใหม่ก่อนแล้วจึงปล่อยน้ำเก่าออก'),
+        Q('จะซื้อพ่อพันธุ์และแม่พันธุ์กบ ควรเลือกอย่างไร', ['ไม่ควรมาจากแหล่งเดียวกัน เพื่อป้องกันเลือดชิด', 'ซื้อพี่น้องคอกเดียวกัน', 'เลือกตัวที่เล็กที่สุด'], 'ถ้าพ่อแม่พันธุ์มาจากแหล่งเดียวกันจะเลือดชิด ลูกกบไม่แข็งแรง'),
+        Q('ข้างบ่อกบมีเสียงก่อสร้างดังทั้งวัน กบตื่นตกใจไม่กินอาหาร ควรทำอย่างไร', ['บ่อกบควรอยู่ห่างจากที่มีเสียงดังรบกวน เพราะกบตกใจง่าย', 'เปิดเพลงดังกว่าให้กบชิน', 'ไม่ต้องทำอะไร'], 'สถานที่เลี้ยงกบควรห่างจากชุมชนหรือที่มีเสียงดังรบกวน'),
+        Q('จะสร้างบ่อเลี้ยงกบใหม่ แบบไหนนิยมที่สุด เพราะทำความสะอาดและป้องกันศัตรูง่าย', ['บ่อซีเมนต์', 'บ่อดิน', 'สระน้ำธรรมชาติไม่มีฝาปิด'], 'บ่อซีเมนต์เปลี่ยนน้ำและทำความสะอาดง่าย ควบคุมโรคและป้องกันศัตรูได้ดี'),
+      ] },
+    pig: { name: '🐷 คอกหมู', animals: ['🐖', '🐷', '🐖'], prod: '🐖', each: 1, price: 110, sec: 24, unit: 'ตัว',
+      ev: [
+        Q('ลูกหมูเพิ่งคลอด ควรฉีดอะไรให้ภายใน 1 – 3 วัน', ['ธาตุเหล็ก', 'วิตามินซี', 'น้ำเกลือ'], 'หลังคลอดต้องเช็ดตัว ตัดสายสะดือ ตัดเขี้ยว และฉีดธาตุเหล็กให้ลูกหมูภายใน 1 – 3 วัน'),
+        Q('ซื้อลูกหมูหย่านมมาใหม่ ควรทำอะไรก่อน', ['ถ่ายพยาธิ แล้วอีก 1 สัปดาห์ฉีดวัคซีนป้องกันอหิวาต์สุกร', 'ขุนอาหารให้อ้วนทันที', 'อาบน้ำวันละ 10 รอบ'], 'เริ่มเลี้ยงลูกหมูหย่านมต้องถ่ายพยาธิก่อน แล้วอีก 1 สัปดาห์ให้ฉีดวัคซีนป้องกันอหิวาต์สุกร'),
+        Q('หมูขุดพื้นดินในคอกจนเละเป็นโคลน พื้นคอกควรเป็นแบบใด', ['พื้นคอนกรีต ทำความสะอาดง่ายและกันหมูขุดดิน', 'พื้นดินธรรมดา', 'พื้นทราย'], 'พื้นคอกควรเป็นคอนกรีต เพื่อทำความสะอาดง่ายและกันหมูขุดดิน'),
+        Q('ควรให้อาหารหมูวันละกี่เวลา', ['วันละ 2 เวลา เช้า – เย็น และมีน้ำสะอาดตลอดเวลา', 'วันละ 6 เวลา', 'วันเว้นวัน'], 'ให้อาหารวันละ 2 เวลา เช้า – เย็น และมีน้ำสะอาดตลอดเวลา'),
+        Q('แม่หมูผสมพันธุ์ติดแล้ว จะตั้งท้องนานประมาณเท่าไร', ['114 วัน (3 เดือน 3 สัปดาห์ 3 วัน)', '30 วัน', '9 เดือน'], 'แม่หมูตั้งท้องนาน 114 วัน ถ้าผสมไม่ติดจะกลับเป็นสัดใน 21 วัน'),
+        Q('อยากเลี้ยงหมูที่แข็งแรง ทนอากาศร้อนของเมืองไทย ควรเลือกพันธุ์ใด', ['ดูร็อค (สีน้ำตาลแดง)', 'แลนด์เรซ (ขามักอ่อน)', 'หมูแคระสัตว์เลี้ยง'], 'ดูร็อคสีน้ำตาลแดง แข็งแรง ทนอากาศเมืองไทย ผู้เริ่มต้นควรเลี้ยงลูกผสม 2 – 3 สายเลือด'),
+        Q('สุกรเป็นสัตว์กระเพาะเดียว อาหารแบบใดช่วยลดต้นทุนได้', ['หัวอาหารผสมกับรำ ปลายข้าว ข้าวโพด', 'หญ้าแห้งอย่างเดียว', 'ขนมปังหมดอายุอย่างเดียว'], 'สุกรย่อยอาหารที่มีเยื่อใยมากได้ไม่ดี ใช้หัวอาหารผสมรำ ปลายข้าว ข้าวโพด เพื่อลดต้นทุน'),
+      ] },
+  };
+  const SETUP = Q('ก่อนเปิดฟาร์ม! จะสร้างโรงเรือนเลี้ยงสัตว์ตรงไหนดี', ['ที่ดอน น้ำไม่ท่วมขัง ห่างบ้าน อยู่ปลายทิศทางลม สร้างแนวตะวันออก – ตะวันตก', 'ติดกับตัวบ้าน จะได้ดูแลสะดวก', 'ริมคลองที่น้ำท่วมถึงทุกปี'], 'โรงเรือนที่ดีต้องห่างที่อยู่อาศัย อยู่ปลายทิศทางลม น้ำไม่ท่วมขัง และสร้างแนวตะวันออก – ตะวันตกเพื่อลดแสงแดด');
+  const MARKET = [
+    Q('แม่ค้ามารับไข่ ถามว่าไข่หนัก 66 กรัม เป็นไข่เบอร์อะไร', ['เบอร์ 1 (65 – 69 กรัม)', 'เบอร์ 0', 'เบอร์ 3'], 'เบอร์ 0 = 70 กรัมขึ้นไป · เบอร์ 1 = 65 – 69 กรัม · ยิ่งเบอร์มากไข่ยิ่งเล็ก'),
+    Q('ลูกค้าที่ตลาดถามว่า ปลาสดดูอย่างไร', ['ตาใส เหงือกแดงสด เนื้อแน่น กดแล้วเด้งกลับ', 'ตาขุ่น เหงือกเขียวคล้ำ', 'มีกลิ่นเหม็นเน่า เนื้อเละ'], 'ปลาสดตาลมใส เหงือกแดงสด เนื้อแน่น เกล็ดเป็นมันเงา ใต้ท้องไม่แตก'),
+    Q('ร้านอาหารถามว่าเนื้อหมูแบบไหนคุณภาพดี', ['เนื้อสีชมพู ไขมันสีขาว เนื้อแน่น กดแล้วไม่บุ๋ม', 'เนื้อสีแดงเข้ม เพราะเป็นหมูแก่', 'มีเม็ดคล้ายสาคูแทรกในเนื้อ'], 'เนื้อสีแดงเข้มคือหมูแก่เนื้อเหนียว เม็ดคล้ายสาคูคือพยาธิ ไม่ควรซื้อ'),
+    Q('ไข่ที่หนัก 72 กรัม คือไข่เบอร์อะไร', ['เบอร์ 0 (ใหญ่ที่สุด)', 'เบอร์ 2', 'เบอร์ 5'], 'เบอร์ 0 หนัก 70 กรัมขึ้นไป ใหญ่ที่สุด'),
+  ];
+  const KEYS = ['coop', 'fish', 'frog', 'pig'], DAYS = 5, DAY_SEC = 40;
+
+  let S, loop, paused;
+  function hud() { G.hud(`<span>🪙 ${S.coins}</span><span>📅 ${S.day}/${DAYS}</span>`); }
+
+  function intro() {
+    clearInterval(loop); G.hud('');
+    const b = G.best('u3');
+    app.innerHTML = `<div class="g-card g-center">
+      <div class="g-hero">🐔🐟🐸🐷</div><h1>ฟาร์มนี้ต้องรอด!</h1>
+      <p>คุณได้รับมรดกเป็นฟาร์มเล็ก ๆ มีทั้ง <b>ไก่ไข่ ปลานิล กบ และหมู</b> บริหารฟาร์มให้รอด ${DAYS} วัน และทำเงินให้ได้มากที่สุด!</p>
+      <ol class="g-how">
+        <li>แตะผลผลิตที่เด้งขึ้นมา (🥚🐟🐸🐖) เพื่อเก็บเข้ายุ้ง</li>
+        <li>มีปัญหา <b>⚠️</b> เกิดขึ้น ให้แตะคอกนั้นแล้วแก้ให้ถูก ถ้าปล่อยไว้ สัตว์จะป่วย หยุดผลิต และ ❤️ สุขภาพฟาร์มลดลง</li>
+        <li>กด <b>🚚 ส่งขายที่ตลาด</b> เพื่อเปลี่ยนผลผลิตเป็นเงิน ตอบคำถามลูกค้าถูก ได้ราคาพิเศษ!</li>
+      </ol>
+      <button class="g-btn big" id="go" style="background:#15803d">🚜 เริ่มทำฟาร์ม</button>
+      ${b.best ? `<div class="g-best">🏆 รายได้สูงสุด ${b.best} เหรียญ</div>` : ''}</div>`;
+    $('#go').onclick = async () => {
+      sfx.pop();
+      S = { coins: 0, day: 1, hp: 100, inv: { coop: 0, fish: 0, frog: 0, pig: 0 }, review: [], solved: 0, faced: 0, earnedDay: 0, used: new Set() };
+      const ok = await G.ask(SETUP, '<div class="g-hero" style="font-size:3rem">🏗️</div>');
+      S.faced++; if (ok) { S.solved++; S.coins += 30; G.toast('🎉 ทำเลดีมาก! ได้เงินทุนเพิ่ม 🪙 30', 'good'); } else S.review.push('ทำเลโรงเรือน: ' + SETUP.choices[0]);
+      startDay();
+    };
+  }
+
+  function startDay() {
+    S.t = 0; S.earnedDay = 0; S.nextEv = 4 + Math.random() * 3;
+    S.pens = {}; KEYS.forEach(k => S.pens[k] = { p: Math.random() * .4, ready: 0, ev: null, evAge: 0 });
+    render(); hud(); paused = false;
+    clearInterval(loop); loop = setInterval(tick, 250);
+  }
+
+  function render() {
+    app.innerHTML = `<div class="sky"><h2>☀️ วันที่ ${S.day}</h2><div class="daybar"><i id="dbar"></i></div></div>
+      <div class="stats"><span>❤️ สุขภาพฟาร์ม</span><div class="hp"><div class="g-bar"><i id="hpbar"></i></div></div><span id="hpn"></span></div>
+      <div class="farm">${KEYS.map(k => `<button class="tile ${k}" data-k="${k}"><span class="name">${PENS[k].name}</span>
+        <div class="animals">${PENS[k].animals.map(x => `<span>${x}</span>`).join('')}</div>
+        <div class="prog"><i></i></div><div class="ready hidden">${PENS[k].prod}</div><div class="alert hidden">⚠️</div></button>`).join('')}</div>
+      <div class="barn"><div class="inv" id="inv"></div><button class="g-btn truck" id="sell">🚚 ส่งขายที่ตลาด</button></div>
+      <p class="tip">💡 แตะผลผลิตเพื่อเก็บ · แตะ ⚠️ เพื่อแก้ปัญหา</p>`;
+    $$('.tile').forEach(t => t.onclick = () => tapPen(t.dataset.k, t));
+    $('#sell').onclick = sell;
+    draw();
+  }
+  function draw() {
+    $('#dbar').style.width = (S.t / DAY_SEC * 100) + '%';
+    $('#hpbar').style.width = S.hp + '%'; $('#hpn').textContent = Math.round(S.hp) + '%';
+    KEYS.forEach(k => {
+      const P = PENS[k], st = S.pens[k], el = $(`.tile[data-k="${k}"]`);
+      el.classList.toggle('sick', !!st.ev);
+      $('.prog i', el).style.width = (st.ev ? 0 : Math.min(100, st.p * 100)) + '%';
+      $('.ready', el).classList.toggle('hidden', !st.ready);
+      $('.alert', el).classList.toggle('hidden', !st.ev);
+    });
+    $('#inv').innerHTML = KEYS.map(k => `<span title="${PENS[k].name}">${PENS[k].prod}×${S.inv[k] * PENS[k].each}</span>`).join('');
+  }
+
+  function tick() {
+    if (paused) return;
+    S.t += .25;
+    KEYS.forEach(k => {
+      const st = S.pens[k];
+      if (st.ev) { st.evAge += .25; S.hp = Math.max(0, S.hp - .12); return; }
+      if (!st.ready) { st.p += .25 / PENS[k].sec; if (st.p >= 1) { st.ready = 1; st.p = 0; } }
+    });
+    S.nextEv -= .25;
+    if (S.nextEv <= 0) {
+      const free = KEYS.filter(k => !S.pens[k].ev);
+      if (free.length) {
+        const k = pick(free, 1)[0], pool = PENS[k].ev.filter(q => !S.used.has(q.q));
+        const q = (pool.length ? pick(pool, 1) : pick(PENS[k].ev, 1))[0];
+        S.used.add(q.q); S.pens[k].ev = q; S.pens[k].evAge = 0; sfx.bad();
+        G.toast(`⚠️ มีปัญหาที่${PENS[k].name.slice(2)}!`, 'bad', 1400);
+      }
+      S.nextEv = 6 + Math.random() * 5;
+    }
+    if (S.hp <= 0) return gameOver();
+    if (S.t >= DAY_SEC) return endDay();
+    draw();
+  }
+
+  async function tapPen(k, el) {
+    const st = S.pens[k], P = PENS[k];
+    if (st.ev) {
+      paused = true;
+      const ok = await G.ask(st.ev, `<div class="g-hero" style="font-size:3rem">⚠️${P.animals[0]}</div>`);
+      S.faced++;
+      if (ok) { S.solved++; S.hp = Math.min(100, S.hp + 8); S.coins += 10; G.toast('✅ แก้ปัญหาได้! สัตว์กลับมาร่าเริง +🪙10', 'good'); }
+      else { S.hp = Math.max(0, S.hp - 15); st.p = 0; S.review.push(`${P.name}: ${esc(st.ev.q)} → <b>${esc(st.ev.choices[0])}</b>`); G.toast('😢 สัตว์ป่วย ผลผลิตรอบนี้เสียหาย', 'bad'); }
+      st.ev = null; paused = false; hud(); draw(); return;
+    }
+    if (st.ready) { st.ready = 0; S.inv[k]++; sfx.pop(); G.floatAt(el, `+${P.each} ${P.prod}`); draw(); }
+    else { sfx.tap(); G.toast(`${P.name} กำลังผลิต รออีกนิดนะ`, 'info', 900); }
+  }
+
+  async function sell() {
+    const total = KEYS.reduce((s, k) => s + S.inv[k] * PENS[k].each * PENS[k].price, 0);
+    if (!total) { G.toast('ยุ้งยังว่าง เก็บผลผลิตก่อนนะ', 'info'); return; }
+    paused = true;
+    let bonus = 0;
+    if (Math.random() < .6) {
+      const q = pick(MARKET, 1)[0];
+      const ok = await G.ask(q, '<div class="g-hero" style="font-size:3rem">🧑‍🌾🛒</div><p><b>ลูกค้าถาม!</b> ตอบถูกได้ราคาพิเศษ +20%</p>');
+      if (ok) bonus = Math.round(total * .2); else S.review.push(`ตลาด: ${esc(q.q)} → <b>${esc(q.choices[0])}</b>`);
+    }
+    const got = total + bonus;
+    S.coins += got; S.earnedDay += got; KEYS.forEach(k => S.inv[k] = 0);
+    sfx.coin(); G.toast(`🚚 ขายได้ 🪙 ${got}${bonus ? ` (รวมราคาพิเศษ ${bonus})` : ''}`, 'good', 2000);
+    paused = false; hud(); draw();
+  }
+
+  function endDay() {
+    clearInterval(loop);
+    const left = KEYS.reduce((s, k) => s + S.inv[k] * PENS[k].each * PENS[k].price, 0);
+    if (left) { S.coins += left; S.earnedDay += left; KEYS.forEach(k => S.inv[k] = 0); }
+    hud();
+    if (S.day >= DAYS) return finish(true);
+    sfx.win();
+    app.innerHTML = `<div class="g-card daysum g-pop"><div class="g-hero">🌙</div><h2>จบวันที่ ${S.day}</h2>
+      <p>รายได้วันนี้</p><div class="big">🪙 ${S.earnedDay}</div>
+      <p>❤️ สุขภาพฟาร์ม ${Math.round(S.hp)}%</p>${left ? `<p class="small">(ของที่ค้างในยุ้ง ขายให้อัตโนมัติตอนเย็นแล้ว)</p>` : ''}
+      <button class="g-btn big" id="nd" style="background:#15803d">☀️ เริ่มวันที่ ${S.day + 1}</button></div>`;
+    $('#nd').onclick = () => { S.day++; S.hp = Math.min(100, S.hp + 10); startDay(); };
+  }
+  function gameOver() { clearInterval(loop); finish(false); }
+
+  function finish(survived) {
+    clearInterval(loop);
+    const pct = S.faced ? S.solved / S.faced : 0;
+    const stars = !survived ? 1 : (S.coins >= 1400 && pct >= .8) ? 3 : (S.coins >= 800 && pct >= .6) ? 2 : 1;
+    G.end({ host: app, key: 'u3', emoji: survived ? (stars === 3 ? '🏆🚜' : '🚜') : '🥀', title: survived ? (stars === 3 ? 'เจ้าของฟาร์มมือทอง!' : stars === 2 ? 'ฟาร์มอยู่รอดสบาย ๆ!' : 'ฟาร์มรอดแล้ว ฝึกต่ออีกนิด!') : 'สัตว์ป่วยมากเกินไป ฟาร์มต้องปิดก่อน...',
+      score: S.coins, scoreLabel: `เหรียญทั้งหมด · แก้ปัญหาถูก ${S.solved}/${S.faced} ครั้ง`, stars, review: S.review,
+      lines: survived ? [] : ['💡 รีบแตะ ⚠️ ทันทีที่เกิดปัญหา สัตว์จะได้ไม่ป่วยนาน'], again: () => { sfx.pop(); intro(); } });
+  }
+  intro();
+})();
+</script>
+</body>
+</html>

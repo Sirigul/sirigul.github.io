@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>นักสืบบ้านและสวน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&family=Prompt:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="g.css">
+<style>
+  .stage { position: relative; width: 100%; aspect-ratio: 16 / 11; border-radius: 20px; overflow: hidden; border: 3px solid #fff; box-shadow: 0 6px 22px rgba(0,0,0,.15); user-select: none; }
+  .stage.bedroom { background: linear-gradient(#f3e6cf 0 62%, #c98b55 62% 100%); }
+  .stage.kitchen { background: linear-gradient(#dff1f1 0 60%, #fff 60%), repeating-linear-gradient(90deg, #cfe7e7 0 2px, transparent 2px 40px); background-blend-mode: multiply; }
+  .stage.kitchen::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 40%; background: repeating-conic-gradient(#e5e7eb 0 25%, #fff 0 50%) 0 0 / 46px 46px; z-index: 0; }
+  .stage.bathroom { background: linear-gradient(#e0f2fe 0 60%, #bae6fd 60%), repeating-linear-gradient(0deg, transparent 0 38px, #fff 38px 40px); }
+  .stage.bathroom::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 38px, rgba(255,255,255,.8) 38px 40px), repeating-linear-gradient(0deg, transparent 0 38px, rgba(255,255,255,.8) 38px 40px); z-index: 0; }
+  .stage.garden { background: linear-gradient(#bfe3ff 0 45%, #86c96b 45% 100%); }
+  .deco { position: absolute; font-size: 2.6rem; opacity: .4; z-index: 1; pointer-events: none; transform: translate(-50%, -50%); filter: saturate(.6); }
+  .it { position: absolute; z-index: 2; transform: translate(-50%, -50%); background: none; border: 0; font-size: clamp(2.1rem, 7vw, 3.1rem); line-height: 1; padding: 6px; border-radius: 16px; transition: transform .15s; }
+  .it:hover { transform: translate(-50%, -50%) scale(1.15); }
+  .it { animation: wob 4s ease-in-out infinite; }
+  @keyframes wob { 0%, 88%, 100% { rotate: 0deg; } 92% { rotate: -9deg; } 96% { rotate: 9deg; } }
+  .it.done { filter: none; pointer-events: none; animation: none; }
+  .it.done::after { content: '✅'; position: absolute; right: -6px; top: -6px; font-size: .45em; }
+  .it.miss::after { content: '❌'; position: absolute; right: -6px; top: -6px; font-size: .45em; }
+  .it.miss { pointer-events: none; animation: none; opacity: .6; }
+  .scene-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+  .scene-head h2 { margin: 0; }
+  .timebar { flex: 1; min-width: 140px; height: 14px; background: #fff; border-radius: 99px; overflow: hidden; border: 2px solid #fff; box-shadow: inset 0 0 0 1px #ddd; }
+  .timebar i { display: block; height: 100%; background: linear-gradient(90deg, #22c55e, #eab308); transition: width 1s linear; }
+  .left { font-weight: 700; }
+  .orderbox { display: grid; gap: 10px; margin-top: 12px; }
+  .ordbtn { padding: 14px; border-radius: 14px; border: 2px solid #eadfca; background: #fff; font-size: 1.1rem; font-weight: 600; text-align: left; }
+  .ordbtn.ok { border-color: #16a34a; background: #e8f7ee; pointer-events: none; }
+  .ordbtn .n { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #16a34a; color: #fff; margin-right: 8px; }
+  .hint { color: #6b7280; font-size: .95rem; margin: 8px 0 0; }
+</style>
+</head>
+<body>
+<main class="g-wrap" id="app"></main>
+<script src="g.js"></script>
+<script>
+(function () {
+  const { $, $$, esc, shuffle, pick, sfx } = G;
+  G.frame({ unit: 'u1', title: '🔍 นักสืบบ้านและสวน', color: '#0f766e' });
+  const app = $('#app');
+
+  // ---------- ข้อมูลจากบทเรียนหน่วยที่ 1 ----------
+  const SCENES = [
+    { key: 'bedroom', name: '🛏️ ห้องนอน', deco: [['🛏️', 18, 70], ['🪟', 78, 24], ['🚪', 92, 50]],
+      probs: [
+        { e: '🕸️', q: 'เจอหยากไย่บนเพดาน ควรทำความสะอาดตอนไหน', c: ['ปัดหยากไย่ก่อนเป็นอย่างแรก แล้วค่อยกวาดและถูพื้น', 'ถูพื้นให้เสร็จก่อน แล้วค่อยปัดหยากไย่', 'ปล่อยไว้ เพราะอยู่สูงไม่มีใครเห็น'], x: 'ทำความสะอาดจากบนลงล่าง ฝุ่นจากที่สูงจะได้ไม่ตกลงมาเลอะพื้นที่ถูแล้ว' },
+        { e: '🧺', q: 'ผ้าปูที่นอนไม่ได้เปลี่ยนมานาน นอนแล้วคัน จาม ควรทำอย่างไร', c: ['เปลี่ยนและซักผ้าปูที่นอนอย่างน้อยเดือนละ 1 ครั้ง', 'ฉีดน้ำหอมกลบกลิ่น', 'ใช้ต่อไปจนกว่าผ้าจะขาด'], x: 'ที่นอนเป็นแหล่งสะสมไรฝุ่น ซึ่งทำให้เกิดผื่นแพ้และภูมิแพ้' },
+        { e: '🐛', q: 'เจอหนอนปลอกเกาะผนังห้องหลายตัว แสดงว่าอะไร', c: ['ในบ้านมีฝุ่นสะสมมาก ต้องเช็ดฝุ่นเป็นประจำ', 'อากาศในบ้านดีมาก', 'ฝนกำลังจะตก'], x: 'หนอนปลอกเป็นตัววัดปริมาณฝุ่นในบ้าน' },
+        { e: '🌑', q: 'ห้องมืด อับชื้น มีกลิ่นเหม็นอับ แก้ไขอย่างไรดีที่สุด', c: ['เปิดหน้าต่างให้แสงธรรมชาติและลมเข้ามา', 'ปิดม่านให้มืดสนิท', 'ฉีดสเปรย์ปรับอากาศทุกชั่วโมง'], x: 'แสงส่องและลมพัดพาช่วยให้บ้านไม่อับชื้นและไม่เกิดเชื้อรา' },
+        { e: '💡', q: 'โคมไฟมีฝุ่นเกาะ จะเช็ดทำความสะอาด ต้องทำอะไรก่อน', c: ['ปิดไฟก่อน แล้วใช้ผ้าแห้งเช็ด', 'ใช้ผ้าเปียกเช็ดขณะไฟเปิดอยู่', 'ถอดหลอดไปล้างน้ำ'], x: 'ต้องปิดไฟก่อนเพื่อป้องกันไฟดูด และห้ามให้หลอดไฟเปียก' },
+        { e: '🧸', q: 'ตุ๊กตาและของตกแต่งชิ้นเล็กมีฝุ่นจับ ควรทำอย่างไร', c: ['นำออกมาเช็ดฝุ่นด้วย', 'ไม่ต้องสนใจ เพราะเป็นของชิ้นเล็ก', 'เก็บใส่ตู้ปิดไว้ตลอด'], x: 'ของชิ้นเล็ก ของเล่น ตุ๊กตา สะสมฝุ่นได้ ต้องนำออกมาเช็ดด้วย' },
+        { e: '📢', q: 'เสียงรถจากถนนดังรบกวนตอนนอน ช่วยลดเสียงได้อย่างไร', c: ['ใช้ผ้าม่านแบบหนาช่วยซับเสียง', 'เปิดหน้าต่างให้กว้าง', 'เปิดเพลงดัง ๆ กลบเสียง'], x: 'ผ้าม่านแบบหนาช่วยซับเสียงรบกวนจากภายนอก' },
+      ],
+      decoys: ['🪴', '🖼️', '🕰️', '📚'] },
+    { key: 'bathroom', name: '🚿 ห้องน้ำ', deco: [['🛁', 20, 72], ['🚽', 82, 70], ['🪟', 50, 14]],
+      probs: [
+        { e: '🦠', q: 'มีเชื้อราสีดำขึ้นตามมุมผนังห้องน้ำที่อับชื้น ควรแก้อย่างไร', c: ['ทำความสะอาด แล้วเปิดหน้าต่างหรือพัดลมระบายอากาศให้แห้ง ลดความชื้น', 'ปิดประตูห้องน้ำให้สนิทตลอดเวลา', 'ใช้ผ้าม่านบังไว้ไม่ให้เห็น'], x: 'แสงส่องและลมพัดพาช่วยให้บ้านไม่อับชื้นและไม่เกิดเชื้อรา' },
+        { e: '🧺', q: 'พรมเช็ดเท้าหน้าห้องน้ำชื้นและมีกลิ่น ควรดูแลอย่างไร', c: ['ดูดฝุ่นแล้วตากแดดเพื่อฆ่าเชื้อโรค ถ้าเป็นผ้าเช็ดเท้าให้แช่ก่อนแล้วซักด้วยมือ', 'ฉีดน้ำหอมทับไว้', 'ใช้ต่อไปจนกว่าจะขาด'], x: 'พรมเช็ดเท้าควรดูดฝุ่นและตากแดด ผ้าเช็ดเท้าแช่ก่อนซักเพื่อให้เศษดินหลุดออก' },
+        { e: '💧', q: 'พื้นห้องน้ำเปียกและลื่นมาก อาจมีคนล้มได้ ควรทำอย่างไร', c: ['เช็ดพื้นให้แห้ง และวางแผ่นกันลื่น', 'ปล่อยไว้ เดี๋ยวก็แห้งเอง', 'ราดน้ำยาล้างจานให้พื้นสะอาด'], x: 'บ้านน่าอยู่ต้องปลอดภัย โดยเฉพาะห้องน้ำที่ลื่นง่าย ควรดูแลให้แห้งเสมอ' },
+        { e: '🔌', q: 'ไดร์เป่าผมยังเสียบปลั๊ก วางอยู่ข้างอ่างล้างหน้าที่เปียกน้ำ ควรทำอย่างไร', c: ['ถอดปลั๊ก แล้วเก็บเครื่องใช้ไฟฟ้าให้ห่างจากน้ำ', 'วางไว้ที่เดิม จะได้ใช้สะดวก', 'เอาผ้าเปียกมาเช็ดเครื่องขณะเสียบปลั๊ก'], x: 'ไฟฟ้ากับน้ำเป็นของคู่อันตราย อาจทำให้ไฟดูดหรือไฟช็อต' },
+        { e: '🧴', q: 'จะขัดห้องน้ำให้สะอาดเร็ว ๆ ควรใช้น้ำยาทำความสะอาดอย่างไร', c: ['อ่านฉลาก ใช้ทีละชนิด และห้ามผสมน้ำยาต่างชนิดกัน', 'ผสมน้ำยาทุกขวดรวมกันจะได้แรงขึ้น', 'ใช้ให้มากที่สุดโดยไม่ต้องล้างออก'], x: 'น้ำยาบางชนิดผสมกันแล้วเกิดแก๊สพิษ ต้องอ่านฉลากและใช้อย่างระมัดระวัง' },
+        { e: '🪥', q: 'แปรงขัดส้วมและไม้ถูพื้นห้องน้ำใช้เสร็จแล้ว ควรทำอย่างไร', c: ['ล้างให้สะอาดแล้วผึ่งให้แห้งทุกครั้ง', 'วางทิ้งไว้ทั้งที่เปียก ๆ', 'เก็บรวมกับแปรงสีฟัน'], x: 'ล้างอุปกรณ์ทำความสะอาดหลังใช้งาน เพื่อไม่ให้เชื้อโรคสะสม' },
+        { e: '🗑️', q: 'ถังขยะในห้องน้ำล้นและส่งกลิ่น ควรทำอย่างไร', c: ['นำขยะไปทิ้งนอกบ้านทุกวัน', 'กดให้แน่น ๆ จะได้ใส่เพิ่มได้', 'ฉีดสเปรย์ปรับอากาศกลบกลิ่น'], x: 'บ้านควรมีกลิ่นที่พึงใจ ไม่มีกลิ่นขยะสะสม' },
+        { e: '🚿', q: 'น้ำในห้องอาบน้ำระบายช้า มีเส้นผมอุดตันที่ฝาท่อ ควรทำอย่างไร', c: ['เก็บเส้นผมที่ฝาท่อออกเป็นประจำ และตรวจเช็กท่อ', 'ปล่อยให้น้ำขังไว้', 'เทน้ำมันลงไปให้ลื่น'], x: 'หมั่นตรวจเช็กสภาพบ้าน เช่น ท่อน้ำ จะได้แก้ไขก่อนเป็นปัญหาใหญ่' },
+      ],
+      decoys: ['🧼', '🪞', '🧻', '🪴'] },
+    { key: 'kitchen', name: '🍳 ห้องครัว', deco: [['🪟', 50, 20], ['🫙', 12, 48]],
+      probs: [
+        { e: '🔥', q: 'เตาแก๊สมีคราบน้ำมันเยอะ ควรดูแลอย่างไร', c: ['เช็ดเตาแก๊สหลังทำอาหารทุกครั้ง', 'รอเช็ดปีละครั้ง', 'ใช้ต่อไปไม่ต้องเช็ด'], x: 'ห้องครัวต้องทำอย่างละเอียด เริ่มจากเช็ดคราบน้ำมันที่เตาแก๊ส' },
+        { e: '🧊', q: 'ในตู้เย็นมีของหมดอายุปนอยู่ ควรทำอย่างไร', c: ['นำของออกให้หมด ทำความสะอาดทีละชั้น เก็บเฉพาะของที่ยังไม่หมดอายุ', 'ยัดของใหม่เพิ่มเข้าไป', 'ปิดตู้เย็นไว้ ไม่ต้องเปิด'], x: 'หมั่นตรวจวันหมดอายุของเครื่องปรุงและของในตู้เย็น' },
+        { e: '🗑️', q: 'ขยะเปียกในครัวเริ่มส่งกลิ่นเหม็น ควรทำอย่างไร', c: ['นำขยะเปียกไปทิ้งนอกบ้านทุกวัน', 'เก็บไว้ทิ้งสัปดาห์ละครั้ง', 'ฉีดน้ำหอมใส่ถังขยะ'], x: 'บ้านควรมีกลิ่นที่พึงใจ ถ้ามีขยะเปียกควรทิ้งทุกวัน' },
+        { e: '🪳', q: 'เจอแมลงสาบในครัวบ่อย ๆ ควรแก้อย่างไร', c: ['เก็บเศษอาหาร ทำความสะอาด ไม่ให้เป็นที่อยู่ของสัตว์ที่ไม่ต้องการ', 'เลี้ยงไว้เป็นสัตว์เลี้ยง', 'ปิดไฟห้องครัวทั้งวัน'], x: 'ต้องป้องกันสัตว์ที่ไม่อยากเลี้ยง เช่น หนู แมลงสาบ ปลวก' },
+        { e: '🦠', q: 'มีเชื้อราขึ้นที่มุมผนังที่อับชื้น ควรแก้อย่างไร', c: ['ให้แสงแดดส่องถึงและอากาศถ่ายเท ลดความชื้น', 'ทาสีทับให้มิด', 'ปิดประตูหน้าต่างให้สนิท'], x: 'แสงธรรมชาติและลมช่วยให้บ้านไม่อับชื้นและไม่เกิดเชื้อรา' },
+        { e: '🧽', q: 'ฟองน้ำ ผ้าเช็ด และไม้ถูพื้นใช้แล้วสกปรกมาก ควรทำอย่างไร', c: ['ล้างอุปกรณ์ทำความสะอาดหลังใช้งานทุกครั้ง', 'วางทิ้งไว้ใช้ครั้งหน้า', 'ซื้อใหม่ทุกวัน'], x: 'ล้างอุปกรณ์หลังใช้ เพื่อไม่ให้เชื้อโรคสะสม' },
+        { e: '💧', q: 'ท่อน้ำใต้ซิงก์รั่วซึม ควรทำอย่างไร', c: ['ตรวจเช็กสภาพบ้านเป็นประจำ และรีบซ่อมก่อนเป็นปัญหาใหญ่', 'เอาถังรองไว้ตลอดไป', 'ปิดตู้ไว้จะได้ไม่เห็น'], x: 'ตรวจเช็กปลวก รอยร้าว ท่อน้ำรั่ว จะได้แก้ไขก่อนเป็นปัญหาใหญ่' },
+      ],
+      decoys: ['🍎', '🫖', '🍽️', '🧂'] },
+    { key: 'garden', name: '🌻 สวนหน้าบ้าน', deco: [['☀️', 90, 12], ['☁️', 22, 12], ['🏡', 8, 36]],
+      probs: [
+        { e: '🥀', q: 'ดอกไม้เหี่ยว ควรรดน้ำเวลาใดดีที่สุด', c: ['ตอนเช้า', 'ตอนกลางวันแดดจัด', 'ตอนกลางคืน'], x: 'รดน้ำตอนเช้าดีที่สุด ลดการระเหยของน้ำ กลางวันแดดจัดอุณหภูมิเปลี่ยนกะทันหัน กลางคืนชื้นทำให้เกิดโรค' },
+        { e: '🌾', q: 'มีวัชพืชขึ้นเต็มแปลงผัก ทำไมต้องกำจัด', c: ['วัชพืชแย่งน้ำ แย่งอาหาร และทำให้ต้นไม้เป็นโรค', 'ทำให้สวนดูรก แต่ไม่มีผลต่อต้นไม้', 'ไม่ต้องกำจัด ปล่อยให้โตด้วยกัน'], x: 'ต้องกำจัดวัชพืช เพราะแย่งน้ำ แย่งอาหาร และทำให้ต้นไม้เป็นโรค' },
+        { e: '🟫', q: 'ดินรอบต้นไม้แน่น รากชอนไชไม่ได้ ควรใช้อุปกรณ์ใดพรวนดิน', c: ['ส้อมพรวน', 'กรรไกรตัดแต่งกิ่ง', 'บัวรดน้ำ'], x: 'ส้อมพรวนใช้พรวนดินรอบต้นไม้ให้ร่วนซุย รากหาอาหารได้ง่าย' },
+        { e: '🪵', q: 'กิ่งไม้ใหญ่แห้งตายอยู่สูง กรรไกรตัดไม่ขาด ควรใช้อะไร', c: ['เลื่อยตัดแต่งกิ่ง', 'กรรไกรตัดหญ้า', 'คราด'], x: 'เลื่อยตัดแต่งกิ่งใช้ตัดกิ่งใหญ่หรือกิ่งที่อยู่สูงเกินกว่ากรรไกรจะตัดได้' },
+        { e: '🍂', q: 'ใบไม้แห้งร่วงเต็มสนาม ทำอย่างไรได้ประโยชน์ที่สุด', c: ['ใช้คราดโกยแล้วนำไปหมักเป็นปุ๋ยหมัก', 'กวาดไปเผาทิ้ง', 'กองไว้ใต้ต้นไม้ให้รก'], x: 'นำใบไม้แห้ง หญ้าแห้ง มาหมักเป็นปุ๋ยหมัก ช่วยลดขยะด้วย' },
+        { e: '🐛', q: 'หนอนกำลังกินใบผัก ถ้าจะใช้ยาฆ่าแมลงต้องทำอย่างไร', c: ['อ่านฉลากก่อนใช้ และใช้อย่างระมัดระวัง', 'ใส่ให้มากที่สุดจะได้ตายเร็ว', 'ผสมยาหลายชนิดรวมกัน'], x: 'ยาฆ่าแมลงต้องอ่านฉลากก่อนใช้ และใช้อย่างระมัดระวัง' },
+        { e: '🌼', q: 'อยากให้ต้นไม้ออกดอกดก ควรเลือกปุ๋ยแบบใด', c: ['ปุ๋ยที่มีตัว P (ฟอสฟอรัส) สูง', 'ปุ๋ยที่มีตัว N (ไนโตรเจน) สูง', 'ปุ๋ยที่มีตัว K (โพแทสเซียม) สูง'], x: 'N สูงเร่งต้นและใบ · P สูงเร่งดอก · K สูงเร่งผล' },
+        { e: '⛏️', q: 'ใช้จอบและเสียมเสร็จแล้ว ควรเก็บอย่างไร', c: ['ล้าง เช็ดให้แห้ง ทาน้ำมันกันสนิม แล้วเก็บเข้าที่', 'วางทิ้งไว้ในสวน', 'แช่น้ำไว้จนกว่าจะใช้ครั้งหน้า'], x: 'เครื่องมือโลหะต้องล้าง เช็ดแห้ง ทาน้ำมันกันสนิม แล้วเก็บไว้ที่เดียวกัน' },
+        { e: '🐕', q: 'สุนัขชอบมาขุดแปลงดอกไม้ ควรแก้อย่างไร', c: ['ทำรั้วกั้นเพื่อป้องกันสวนจากสัตว์เลี้ยง', 'ปล่อยให้ขุดเล่นไป', 'โรยยาฆ่าแมลงรอบแปลง'], x: 'สัตว์อาจขุดหรือกัดต้นไม้ และพืชบางชนิดก็เป็นพิษต่อสัตว์' },
+        { e: '🧤', q: 'กำลังจะลงมือทำสวน ควรแต่งกายอย่างไร', c: ['สวมหมวกปีก ถุงมือ และรองเท้าบูตยาง', 'ใส่รองเท้าแตะ ไม่ต้องใส่ถุงมือ', 'ใส่ชุดนักเรียนตัวใหม่'], x: 'หมวกปีกกันแมลงและสารเคมี ถุงมือกันมือบาดเจ็บ รองเท้าบูตกันเชื้อโรคและไฟฟ้า' },
+      ],
+      decoys: ['🌳', '🦋', '🌻', '🐦'] },
+  ];
+  const ORDER = ['🕸️ ปัดหยากไย่ที่เพดาน', '🗄️ ปัดฝุ่นบนตู้และโต๊ะ', '🧹 กวาดพื้น', '🪣 ถูพื้น'];
+  const PER_SCENE = 4, TIME = 45;
+  const SLOTS = [[16, 30], [40, 22], [64, 30], [86, 26], [14, 58], [36, 52], [60, 56], [84, 60], [24, 84], [50, 80], [74, 84]];
+
+  let score, correct, total, review, timer;
+  function hud(left) { G.hud(`<span>⭐ ${score}</span>${left != null ? `<span>⏱ ${left}</span>` : ''}`); }
+
+  function intro() {
+    clearInterval(timer); G.hud('');
+    const b = G.best('u1');
+    app.innerHTML = `<div class="g-card g-center">
+      <div class="g-hero">🔍🏠🌻</div>
+      <h1>นักสืบบ้านและสวน</h1>
+      <p>บ้านนี้มีจุดที่ต้องดูแลซ่อนอยู่หลายที่! ช่วยสำรวจ <b>ห้องนอน ห้องน้ำ ห้องครัว และสวน</b> แล้วแก้ปัญหาให้ถูกวิธี</p>
+      <ol class="g-how">
+        <li>แตะสิ่งที่ <b>มีปัญหา</b> ในภาพ (ของที่เรียบร้อยดีอย่าแตะ เสียเวลา 3 วินาที!)</li>
+        <li>เลือกวิธีแก้ที่ถูกต้อง ได้ 100 คะแนน</li>
+        <li>เคลียร์ห้องเร็ว ได้โบนัสเวลา · ด่านสุดท้ายเรียงลำดับการทำความสะอาด</li>
+      </ol>
+      <button class="g-btn big" id="go">🔍 เริ่มสืบสวน</button>
+      ${b.best ? `<div class="g-best">🏆 สถิติสูงสุด ${b.best} คะแนน</div>` : ''}
+    </div>`;
+    $('#go').onclick = () => { sfx.pop(); start(); };
+  }
+
+  function start() { score = 0; correct = 0; total = 0; review = []; scene(0); }
+
+  function scene(si) {
+    const S = SCENES[si];
+    const probs = pick(S.probs, PER_SCENE), decoys = pick(S.decoys, 3);
+    const slots = shuffle(SLOTS);
+    const items = shuffle([...probs.map(p => ({ p })), ...decoys.map(d => ({ d }))]);
+    let left = TIME, remaining = probs.length, busy = false;
+    app.innerHTML = `<div class="scene-head"><h2>${S.name} <small class="left">(${si + 1}/${SCENES.length})</small></h2><div class="timebar"><i style="width:100%"></i></div><span class="left" id="remain">เหลือ ${remaining} จุด</span></div>
+      <div class="stage ${S.key}" id="stage">
+        ${S.deco.map(([e, x, y]) => `<div class="deco" style="left:${x}%;top:${y}%">${e}</div>`).join('')}
+        ${items.map((it, i) => `<button class="it ${it.p ? 'prob' : 'dec'}" data-i="${i}" style="left:${slots[i][0]}%;top:${slots[i][1]}%;animation-delay:-${(Math.random() * 4).toFixed(1)}s">${it.p ? it.p.e : it.d}</button>`).join('')}
+      </div>
+      <p class="hint">💡 แตะสิ่งที่ดูไม่เรียบร้อย มีปัญหา หรือต้องดูแล</p>`;
+    hud(left);
+    const bar = $('.timebar i');
+    const finish = () => {
+      clearInterval(timer);
+      $$('.it.prob:not(.done):not(.miss)').forEach(b => { b.classList.add('miss'); const it = items[+b.dataset.i]; review.push(`${it.p.e} ${esc(it.p.q)} → <b>${esc(it.p.c[0])}</b>`); total++; });
+      const bonus = Math.max(0, left) * 5; score += bonus;
+      if (bonus) G.toast(`⏱ โบนัสเวลา +${bonus}`, 'info');
+      hud();
+      setTimeout(() => si < SCENES.length - 1 ? scene(si + 1) : orderRound(), 1300);
+    };
+    timer = setInterval(() => {
+      if (busy) return;
+      left--; hud(left); bar.style.width = (left / TIME * 100) + '%';
+      if (left <= 0) { G.toast('⏰ หมดเวลา!', 'bad'); finish(); }
+    }, 1000);
+    $$('.it', app).forEach(b => b.onclick = async () => {
+      const it = items[+b.dataset.i];
+      if (busy) return;
+      if (it.d) { sfx.bad(); G.shake(b); left = Math.max(1, left - 3); G.floatAt(b, '-3 วิ', '#dc2626'); G.toast('อันนี้เรียบร้อยดีแล้ว ✨', 'bad', 1000); return; }
+      busy = true; sfx.tap();
+      const ok = await G.ask({ q: it.p.q, choices: it.p.c, answer: 0, explain: it.p.x }, `<div class="g-hero" style="font-size:3rem">${it.p.e}</div>`);
+      busy = false; total++;
+      if (ok) { score += 100; correct++; b.classList.add('done'); G.floatAt(b, '+100'); }
+      else { b.classList.add('miss'); review.push(`${it.p.e} ${esc(it.p.q)} → <b>${esc(it.p.c[0])}</b>`); }
+      remaining--; $('#remain').textContent = `เหลือ ${remaining} จุด`; hud(left);
+      if (remaining === 0) { G.toast(S.key === 'garden' ? '🎉 เคลียร์สวนแล้ว!' : '🎉 เคลียร์ห้องนี้แล้ว!', 'good'); finish(); }
+    });
+  }
+
+  function orderRound() {
+    clearInterval(timer);
+    const opts = shuffle(ORDER.map((t, i) => ({ t, i })));
+    let next = 0, miss = 0;
+    app.innerHTML = `<div class="g-card"><h2>🧹 ด่านสุดท้าย: ทำความสะอาดห้องให้ถูกลำดับ</h2>
+      <p>แตะเรียงตามลำดับที่ถูกต้อง ตั้งแต่ขั้นแรกจนถึงขั้นสุดท้าย</p>
+      <div class="orderbox">${opts.map(o => `<button class="ordbtn" data-i="${o.i}">${o.t}</button>`).join('')}</div>
+      <p class="hint">💡 จำหลัก "ทำจากบนลงล่าง"</p></div>`;
+    hud();
+    $$('.ordbtn').forEach(b => b.onclick = () => {
+      if (+b.dataset.i === next) {
+        sfx.good(); b.classList.add('ok'); b.innerHTML = `<span class="n">${next + 1}</span>` + b.innerHTML; score += 50; hud(); next++;
+        if (next === ORDER.length) {
+          total++; if (miss === 0) correct++; else review.push('ลำดับทำความสะอาด: ปัดหยากไย่ → ปัดฝุ่นบนตู้/โต๊ะ → กวาด → ถู');
+          setTimeout(end, 700);
+        }
+      } else { miss++; sfx.bad(); G.shake(b); G.toast('ยังไม่ใช่ขั้นนี้ ลองคิดว่าฝุ่นจะตกลงไปที่ไหน', 'bad'); }
+    });
+  }
+
+  function end() {
+    const pct = correct / total;
+    const stars = pct >= .9 ? 3 : pct >= .65 ? 2 : 1;
+    G.end({ host: app, key: 'u1', emoji: stars === 3 ? '🕵️‍♀️🏆' : '🕵️', title: stars === 3 ? 'สุดยอดนักสืบบ้านสะอาด!' : stars === 2 ? 'นักสืบฝีมือดี!' : 'นักสืบฝึกหัด สู้ต่อไป!',
+      score, scoreLabel: `แก้ปัญหาถูก ${correct}/${total} จุด`, stars, review, again: () => { sfx.pop(); start(); } });
+  }
+  intro();
+})();
+</script>
+</body>
+</html>

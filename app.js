@@ -8,7 +8,7 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
     del(k) { try { localStorage.removeItem(k); } catch (e) {} },
   };
-  const K = { draft: 'kk.draft', student: 'kk.student', progress: 'kk.progress', pending: 'kk.pendingScores', teacher: 'kk.teacherSession' };
+  const K = { tests: 'kk.prePost', draft: 'kk.draft', student: 'kk.student', progress: 'kk.progress', pending: 'kk.pendingScores', teacher: 'kk.teacherSession' };
 
   const PUBLISHED = window.APP_CONTENT || { settings: {}, course: {}, units: [] };
   let draft = store.get(K.draft, null);
@@ -60,6 +60,7 @@
       const line = raw.trim();
       let m;
       if (!line) { flushPara(); closeList(); continue; }
+      if (line === '[[career-quiz]]') { flushPara(); closeList(); html += '<div class="career-quiz card"></div>'; continue; }
       if ((m = line.match(/^#{1,4}\s+(.*)$/))) { flushPara(); closeList(); html += '<h3>' + inline(m[1]) + '</h3>'; continue; }
       if ((m = line.match(/^[-*•]\s+(.*)$/))) { flushPara(); if (list !== 'ul') { closeList(); html += '<ul>'; list = 'ul'; } html += '<li>' + inline(m[1]) + '</li>'; continue; }
       if (/^(!\[[^\]]*\]\([^)\s]+\)\s*)+$/.test(line)) { // ![คำอธิบาย](path) — one or more pictures on a line
@@ -205,8 +206,9 @@
   window.addEventListener('hashchange', render);
   document.getElementById('backBtn').onclick = () => {
     const h = location.hash;
-    if (/^#\/quiz\//.test(h)) location.hash = h.replace('/quiz/', '/unit/') + '/exercise';
-    else if (/^#\/unit\//.test(h) || h === '#/course' || h === '#/sources' || h === '#/teacher') location.hash = '#/';
+    if (/^#\/quiz\/[^/]+\/(pre|post)$/.test(h)) location.hash = h.replace('/quiz/', '/unit/').replace(/\/(pre|post)$/, '/pretest');
+    else if (/^#\/quiz\//.test(h)) location.hash = h.replace('/quiz/', '/unit/') + '/exercise';
+    else if (/^#\/unit\//.test(h) || h === '#/course' || h === '#/sources' || h === '#/games' || h === '#/docs' || h === '#/teacher') location.hash = '#/';
     else if (/^#\/teacher\//.test(h)) location.hash = '#/teacher';
     else history.back();
   };
@@ -227,16 +229,33 @@
         <p class="muted">${esc(s.welcome || 'เลือกหน่วยการเรียนรู้เพื่ออ่านทบทวน ดูสไลด์ วิดีโอ และทำแบบฝึกหัดหลังเรียน')}</p>
         ${s.teacher ? `<p class="small muted">ครูผู้สอน: ${esc(s.teacher)}${s.school ? ' · ' + esc(s.school) : ''}</p>` : ''}
       </section>
+      <div class="quick-grid">
       ${C.course && (C.course.description || (C.course.slides || []).length) ? `
-      <a class="card course-link" href="#/course" style="margin-bottom:16px">
+      <a class="card course-link" href="#/course">
         <span class="u-icon">🧭</span>
         <span><strong>แนะนำรายวิชา / ปฐมนิเทศ</strong><br><span class="small muted">คำอธิบายรายวิชา ตัวชี้วัด และข้อตกลงในชั้นเรียน</span></span>
       </a>` : ''}
+      ${isStandalone() ? '' : `
+      <button class="card course-link install-link" id="installApp">
+        <span class="u-icon">📲</span>
+        <span><strong>ติดตั้งเป็นแอปบนมือถือ</strong><br><span class="small muted">ฟรี · มีไอคอนบนหน้าจอ เปิดทบทวนและเล่นเกมได้ง่าย ๆ</span></span>
+      </button>`}
+      ${gameUnits().length ? `
+      <a class="card course-link games-link" href="#/games">
+        <span class="u-icon">🎮</span>
+        <span><strong>เกมทบทวนบทเรียน</strong><br><span class="small muted">${gameUnits().length} เกม · ดาวสะสมของฉัน ⭐ ${gameStars().got}/${gameStars().max} · เหรียญรางวัล</span></span>
+      </a>` : ''}
+      ${allFiles().length ? `
+      <a class="card course-link" href="#/docs">
+        <span class="u-icon">📄</span>
+        <span><strong>ใบงานและเอกสารทุกหน่วย</strong><br><span class="small muted">ใบงาน ${allFiles().filter(x => isWorksheet(x.f)).length} ชุด · สไลด์และเอกสารประกอบ รวมไว้หน้าเดียว</span></span>
+      </a>` : ''}
       ${hasSources() ? `
-      <a class="card course-link" href="#/sources" style="margin-bottom:16px">
+      <a class="card course-link" href="#/sources">
         <span class="u-icon">📚</span>
         <span><strong>แหล่งอ้างอิง</strong><br><span class="small muted">หนังสือ เว็บไซต์ และวิดีโอที่ใช้ทำเนื้อหาทุกหน่วย</span></span>
       </a>` : ''}
+      </div>
       <div class="unit-grid">
         ${units.map((u, i) => {
           const p = unitProgress(u);
@@ -254,6 +273,148 @@
       ${units.length ? '' : '<p class="muted">ยังไม่มีหน่วยการเรียนรู้</p>'}
     `;
   });
+
+  // ================= READ ALOUD (เสียงอ่านภาษาไทยของเครื่อง) =================
+  const TTS = (() => {
+    const synth = window.speechSynthesis, ok = !!(synth && window.SpeechSynthesisUtterance);
+    let btn = null, warned = false;
+    const voice = () => (synth.getVoices() || []).find(v => /^th/i.test(v.lang)) || null;
+    if (ok && synth.onvoiceschanged !== undefined) synth.onvoiceschanged = () => {};
+    const clean = md => String(md || '').split('\n')
+      .map(l => l.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[\[[^\]]*\]\]/g, '').replace(/^#{1,4}\s*/, '').replace(/^[-*•]\s+/, '').replace(/\*\*/g, '').replace(/[–—]/g, ' ').trim())
+      .filter(Boolean);
+    const chunks = lines => { const out = []; lines.forEach(l => { while (l.length > 180) { let k = l.lastIndexOf(' ', 180); if (k < 60) k = 180; out.push(l.slice(0, k)); l = l.slice(k).trim(); } if (l) out.push(l); }); return out; };
+    const reset = () => { if (btn) { btn.textContent = '🔊 ฟังเรื่องนี้'; btn.classList.remove('on'); } btn = null; };
+    function stop() { if (ok) synth.cancel(); reset(); }
+    function toggle(text, b) {
+      if (!ok) return;
+      if (btn === b) { stop(); return; }
+      stop();
+      const v = voice();
+      if (!v && (synth.getVoices() || []).length && !warned) { warned = true; toast('เครื่องนี้อาจยังไม่มีเสียงภาษาไทย ลองเปิดในมือถือ หรือเพิ่มเสียงภาษาไทยในการตั้งค่าเครื่อง', 4500); }
+      btn = b; b.textContent = '⏹ หยุดฟัง'; b.classList.add('on');
+      const parts = chunks(clean(text)); let i = 0;
+      const next = () => {
+        if (btn !== b) return;
+        if (i >= parts.length) { reset(); return; }
+        const u = new SpeechSynthesisUtterance(parts[i++]); u.lang = 'th-TH'; if (v) u.voice = v; u.rate = .95;
+        u.onend = next; u.onerror = () => { if (btn === b) reset(); };
+        synth.speak(u);
+      };
+      next();
+    }
+    window.addEventListener('hashchange', stop);
+    return { ok, toggle, stop };
+  })();
+
+  // ================= INSTALL AS APP (PWA) =================
+  let installEvt = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
+  window.addEventListener('appinstalled', () => { installEvt = null; toast('ติดตั้งแอปเรียบร้อยแล้ว 🎉'); });
+  function isStandalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true || isAndroid; }
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#installApp')) return;
+    if (installEvt) { installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; }); return; }
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    modal(`<h2>📲 ติดตั้งเป็นแอป</h2>
+      ${ios ? `<ol class="install-steps"><li>เปิดเว็บนี้ด้วย <b>Safari</b></li><li>กดปุ่ม <b>แชร์</b> <span class="kbd">⬆️</span> ด้านล่างจอ</li><li>เลื่อนหา <b>"เพิ่มไปยังหน้าจอโฮม"</b> แล้วกด <b>เพิ่ม</b></li></ol>`
+        : `<ol class="install-steps"><li>เปิดเว็บนี้ด้วย <b>Chrome</b></li><li>กดเมนู <span class="kbd">⋮</span> มุมขวาบน</li><li>เลือก <b>"ติดตั้งแอป"</b> หรือ <b>"เพิ่มลงในหน้าจอหลัก"</b></li></ol>`}
+      <p class="small muted">ฟรี ไม่ต้องโหลดจาก App Store / Play Store และอัปเดตเนื้อหาใหม่ให้อัตโนมัติ</p>
+      <div class="row"><span class="spacer"></span><button class="btn primary" data-close>เข้าใจแล้ว</button></div>`);
+  });
+
+  // ================= ALL WORKSHEETS / DOCUMENTS =================
+  const isWorksheet = f => /ใบงาน/.test(f.title || '');
+  function allFiles() { const out = []; (C.units || []).forEach((u, i) => (u.files || []).forEach(f => out.push({ u, i, f }))); return out; }
+  const fileIcon = p => /\.(jpe?g|png|webp)$/i.test(p) ? '🖼️' : /\.pdf$/i.test(p) ? '📕' : '📄';
+  route(/^\/docs$/, function docs() {
+    const items = allFiles();
+    const row = (x, k) => `<a class="card file-row" href="${esc(x.f.path)}" data-k="${k}" target="_blank" rel="noopener">
+        <span class="ficon">${fileIcon(x.f.path)}</span>
+        <span><strong>${esc(x.f.title)}</strong><br><span class="small muted">หน่วยที่ ${x.i + 1} · ${esc(x.u.title)}</span></span>
+        <span class="spacer"></span><span class="pill">${isWorksheet(x.f) ? 'เปิด / พิมพ์' : 'เปิด'}</span></a>`;
+    const ws = items.map((x, k) => [x, k]).filter(([x]) => isWorksheet(x.f)), other = items.map((x, k) => [x, k]).filter(([x]) => !isWorksheet(x.f));
+    $app.innerHTML = `<section class="hero"><h1>📄 ใบงานและเอกสารทุกหน่วย</h1><p class="muted">กดเปิดไฟล์แล้วสั่งพิมพ์ได้จากหน้าที่เปิดขึ้นมา</p></section>
+      <h2>✏️ ใบงาน (${ws.length})</h2><div class="stack">${ws.map(([x, k]) => row(x, k)).join('') || '<p class="muted">ยังไม่มีใบงาน</p>'}</div>
+      ${(C.units || []).map((u, i) => { const list = other.filter(([x]) => x.u === u); return list.length ? `<h2 style="margin-top:20px">${esc(u.icon || '📘')} หน่วยที่ ${i + 1} ${esc(u.title)}</h2><div class="stack">${list.map(([x, k]) => row(x, k)).join('')}</div>` : ''; }).join('')}`;
+    $app.querySelectorAll('.file-row').forEach(a => a.onclick = e => { e.preventDefault(); openFile(items[+a.dataset.k].f.path); });
+  });
+
+  // ================= GAMES HUB =================
+  function gameUnits() { return (C.units || []).filter(u => u.game && u.game.file); }
+  function gameStats() { return store.get('kk.game.stats', {}) || {}; }
+  function gameStars() { const st = gameStats(), us = gameUnits(); return { got: us.reduce((a, u) => a + ((st[u.id] || {}).stars || 0), 0), max: us.length * 3 }; }
+  const starRow = n => [1, 2, 3].map(i => `<span class="${i <= n ? '' : 'off'}">⭐</span>`).join('');
+  route(/^\/games$/, function games() {
+    const us = gameUnits(), st = gameStats(), tot = gameStars(), me = store.get(K.student, null);
+    const allGold = us.length && us.every(u => (st[u.id] || {}).stars === 3);
+    const board = (store.get('kk.game.board', []) || []).filter(r => us.some(u => u.id === r.game));
+    // ดาวรวมต่อห้อง และต่อคน (นับจากนักเรียนที่เล่นในเครื่องนี้)
+    const people = {};
+    board.forEach(r => { const k = r.room + '|' + r.name; (people[k] = people[k] || { name: r.name, room: r.room, stars: 0, games: 0 }); people[k].stars += r.stars; people[k].games++; });
+    const rooms = {};
+    Object.values(people).forEach(p => { const k = p.room || 'ไม่ระบุห้อง'; (rooms[k] = rooms[k] || { room: k, stars: 0, n: 0 }); rooms[k].stars += p.stars; rooms[k].n++; });
+    const roomList = Object.values(rooms).sort((a, b) => b.stars - a.stars), maxR = Math.max(1, ...roomList.map(r => r.stars));
+    const top = Object.values(people).sort((a, b) => b.stars - a.stars).slice(0, 10);
+    $app.innerHTML = `
+      <section class="hero"><h1>🎮 เกมทบทวนบทเรียน</h1>
+        <p class="muted">เล่นทบทวนได้ทุกที่ ได้ <b>3 ดาว</b> ในเกมไหน รับ<b>เหรียญรางวัล</b>ของเกมนั้น สะสมครบทุกเกมรับเหรียญพิเศษ!</p>
+        <div class="card star-total"><div><b>⭐ ดาวสะสมของฉัน ${tot.got}/${tot.max}</b>${me ? `<span class="small muted"> · ${esc(me.name)} ${esc(me.room || '')}</span>` : ''}</div>
+          <div class="progress"><span style="width:${tot.max ? tot.got / tot.max * 100 : 0}%"></span></div>
+          ${me ? '' : '<p class="small muted">💡 <a href="#" id="setMe">กรอกชื่อและห้อง</a> เพื่อให้ชื่อขึ้นบนเหรียญรางวัลและกระดานดาวของห้อง</p>'}</div>
+      </section>
+      <div class="game-grid">${us.map((u, i) => { const s = st[u.id] || {}; return `
+        <div class="card game-tile" style="--unit:${esc(u.color || '#2b4c7e')}">
+          <div class="gt-icon">${esc(u.game.icon || '🎮')}</div>
+          <div class="small muted">หน่วยที่ ${(C.units || []).indexOf(u) + 1} · ${esc(u.title)}</div>
+          <h3>${esc(u.game.title)}</h3>
+          <div class="gt-stars">${starRow(s.stars || 0)}</div>
+          <div class="small muted">${s.plays ? `เล่นแล้ว ${s.plays} ครั้ง · สถิติ ${s.best}` : 'ยังไม่เคยเล่น'}</div>
+          <a class="btn primary" href="${esc(u.game.file)}">▶️ ${s.plays ? 'เล่นอีกครั้ง' : 'เล่นเลย'}</a>
+        </div>`; }).join('')}</div>
+      <h2 style="margin-top:22px">🏅 เหรียญรางวัลของฉัน</h2>
+      <div class="badge-grid">
+        ${us.map(u => { const g = (st[u.id] || {}).stars === 3; return `<button class="badge ${g ? 'got' : ''}" data-cert="${esc(u.id)}" ${g ? '' : 'disabled'}><span class="bd-ic">${esc((u.game.badge || '🏅').split(' ')[0])}</span><b>${esc((u.game.badge || '').split(' ').slice(1).join(' '))}</b><span class="small">${g ? '🏅 ดูเหรียญ' : '🔒 ได้ 3 ดาวในเกม ' + esc(u.game.title)}</span></button>`; }).join('')}
+        <button class="badge grand ${allGold ? 'got' : ''}" data-cert="all" ${allGold ? '' : 'disabled'}><span class="bd-ic">🏆</span><b>ยอดนักเรียนการงานอาชีพ</b><span class="small">${allGold ? '🏅 ดูเหรียญ' : `🔒 ได้ 3 ดาวครบทุกเกม (${us.filter(u => (st[u.id] || {}).stars === 3).length}/${us.length})`}</span></button>
+      </div>
+      ${roomList.length ? `<h2 style="margin-top:22px">🏆 กระดานดาวแต่ละห้อง</h2>
+      <div class="card"><p class="small muted">นับดาวจากนักเรียนที่กรอกชื่อและเล่นเกมบนเครื่องนี้ (เช่น คอมพิวเตอร์ห้องเรียน) ไม่ใช่คะแนนเก็บ</p>
+        <div class="room-bars">${roomList.map((r, i) => `<div class="rb"><span class="rb-name">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '🏫'} ${esc(r.room)}</span><span class="rb-track"><i style="width:${r.stars / maxR * 100}%"></i></span><b>⭐ ${r.stars}</b></div>`).join('')}</div>
+        <h3 style="margin-top:14px">🌟 ดาวสูงสุดรายบุคคล</h3>
+        <ol class="top-list">${top.map(p => `<li><b>${esc(p.name)}</b> <span class="muted small">${esc(p.room)}</span> · ⭐ ${p.stars} <span class="muted small">(${p.games} เกม)</span></li>`).join('')}</ol></div>` : ''}`;
+    const sm = $app.querySelector('#setMe'); if (sm) sm.onclick = e => { e.preventDefault(); studentForm(() => render()); };
+    $app.querySelectorAll('[data-cert]').forEach(b => b.onclick = () => {
+      const s = store.get(K.student, null);
+      if (!s || !s.name) { studentForm(() => showCert(b.dataset.cert)); return; }
+      showCert(b.dataset.cert);
+    });
+  });
+  function thaiDate(t) { const d = new Date(t || Date.now()); return d.getDate() + ' ' + d.toLocaleDateString('th-TH', { month: 'long' }) + ' พ.ศ. ' + (d.getFullYear() + 543); }
+  function showCert(id) {
+    const s = store.get(K.student, {}) || {}, st = gameStats();
+    const u = (C.units || []).find(x => x.id === id), grand = id === 'all';
+    const when = grand ? Math.max(...gameUnits().map(x => (st[x.id] || {}).gold || 0)) : (st[id] || {}).gold;
+    const badge = grand ? '🏆 ยอดนักเรียนการงานอาชีพ' : u.game.badge;
+    const what = grand ? `ได้ 3 ดาวครบทุกเกม (${gameUnits().length} เกม)` : `ได้ 3 ดาวจากเกม "${u.game.title}"`;
+    const ic = badge.split(' ')[0], name = badge.split(' ').slice(1).join(' ');
+    modal(`<div class="cert" id="cert">
+        <div class="medal-card ${grand ? 'grand' : ''}">
+          <div class="medal"><div class="ribbon l"></div><div class="ribbon r"></div><div class="disc"><span>${esc(ic)}</span></div></div>
+          <div class="medal-name">${esc(name)}</div>
+          <div class="medal-stars">⭐⭐⭐</div>
+          <p>${esc(what)}</p>
+          ${s.name ? `<p class="medal-who">🎉 ${esc(s.name)}</p>${s.room || s.no ? `<p class="medal-room">${s.room ? 'ห้อง ' + esc(s.room) : ''}${s.no ? ' · เลขที่ ' + esc(s.no) : ''}</p>` : ''}` : ''}
+          <p class="small muted">${thaiDate(when)}</p>
+        </div></div>
+      <div class="row" style="margin-top:12px"><button class="btn" data-close>ปิด</button><span class="spacer"></span><button class="btn primary" id="certPrint">🖨️ บันทึก / พิมพ์เหรียญ</button></div>`, root => {
+      root.querySelector('.card').classList.add('cert-modal');
+      root.querySelector('#certPrint').onclick = () => {
+        document.body.classList.add('cert-printing');
+        const done = () => { document.body.classList.remove('cert-printing'); window.removeEventListener('afterprint', done); };
+        window.addEventListener('afterprint', done); window.print();
+      };
+    });
+  }
 
   // ================= COURSE =================
   route(/^\/course$/, function course() {
@@ -284,14 +445,22 @@
     wireExtLinks($app);
   });
 
+  // ---------- pre/post tests, kept per student ID (shared school computers) ----------
+  function testRec(studentId, unitId) { const all = store.get(K.tests, {}) || {}; return ((all[studentId] || {})[unitId]) || {}; }
+  function setTestRec(studentId, unitId, fn) {
+    const all = store.get(K.tests, {}) || {}; all[studentId] = all[studentId] || {};
+    const r = all[studentId][unitId] = all[studentId][unitId] || {}; fn(r); store.set(K.tests, all);
+  }
+  function curTest(u) { const st = store.get(K.student, null); return st && st.studentId ? testRec(st.studentId, u.id) : {}; }
+
   // ================= UNIT =================
   const TABS = [
-    ['lessons', '📖 เนื้อหา'], ['slides', '🖼️ สไลด์'], ['videos', '▶️ วิดีโอ'], ['files', '📄 เอกสาร'], ['exercise', '✏️ แบบฝึกหัด'],
+    ['pretest', '📝 ก่อน-หลังเรียน'], ['lessons', '📖 เนื้อหา'], ['slides', '🖼️ สไลด์'], ['videos', '▶️ วิดีโอ'], ['files', '📄 เอกสาร'], ['exercise', '✏️ แบบฝึกหัด'], ['game', '🎮 เกม'],
   ];
   route(/^\/unit\/([^/]+)(?:\/(\w+))?$/, function unit(id, tab) {
     const u = unitById(id);
     if (!u) { location.hash = '#/'; return; }
-    const tabs = TABS.filter(([k]) => k === 'lessons' || k === 'exercise' || (u[k] || []).length);
+    const tabs = TABS.filter(([k]) => k === 'lessons' || k === 'exercise' || (k === 'game' ? !!(u.game && u.game.file) : (u[k] || []).length));
     tab = tabs.some(t => t[0] === tab) ? tab : 'lessons';
     const i = unitIndex(id);
     $app.style.setProperty('--unit', u.color || '#2b4c7e');
@@ -305,7 +474,7 @@
       </nav>
       <section id="tabBody"></section>`;
     const body = document.getElementById('tabBody');
-    ({ lessons: tabLessons, slides: tabSlides, videos: tabVideos, files: tabFiles, exercise: tabExercise })[tab](body, u);
+    ({ pretest: tabPretest, lessons: tabLessons, slides: tabSlides, videos: tabVideos, files: tabFiles, exercise: tabExercise, game: tabGame })[tab](body, u);
   });
 
   function tabLessons(el, u) {
@@ -313,10 +482,11 @@
     const lessons = u.lessons || [];
     el.innerHTML = `
       <div class="stack">
+        ${(u.pretest || []).length && !curTest(u).pre ? `<div class="card row pre-banner"><span>📝 <b>ก่อนเริ่มเรียน</b> ลองทำแบบทดสอบก่อนเรียน ${u.pretest.length} ข้อ เพื่อดูว่าเรารู้อะไรมาก่อนบ้าง</span><span class="spacer"></span><a class="btn primary" href="#/unit/${esc(u.id)}/pretest">ทำแบบทดสอบก่อนเรียน</a></div>` : ''}
         ${(u.objectives || []).length ? `<div class="card objectives"><h3>🎯 จุดประสงค์การเรียนรู้</h3><ul>${u.objectives.map(o => `<li>${esc(o)}</li>`).join('')}</ul></div>` : ''}
         ${lessons.map((l, i) => `
           <article class="card lesson" id="l-${esc(l.id)}">
-            <div class="lesson-head"><h2><span class="num">${i + 1}.</span> ${esc(l.title)}</h2></div>
+            <div class="lesson-head"><h2><span class="num">${i + 1}.</span> ${esc(l.title)}</h2>${TTS.ok ? `<button class="btn sm tts-btn" data-tts="${i}">🔊 ฟังเรื่องนี้</button>` : ''}</div>
             <div class="prose">${md(l.body)}</div>
             <label class="check"><input type="checkbox" data-lesson="${esc(l.id)}" ${p[l.id] ? 'checked' : ''}> อ่านเรื่องนี้แล้ว</label>
           </article>`).join('')}
@@ -325,10 +495,181 @@
         <div class="card row"><span>อ่านครบแล้ว? ลองทำแบบฝึกหัดหลังเรียนดูนะ</span><span class="spacer"></span><a class="btn primary" href="#/unit/${esc(u.id)}/exercise">✏️ ไปทำแบบฝึกหัด</a></div>
       </div>`;
     wireExtLinks(el);
+    el.querySelectorAll('.career-quiz').forEach(mountCareerQuiz);
+    el.querySelectorAll('[data-tts]').forEach(b => b.onclick = () => TTS.toggle(lessons[+b.dataset.tts].title + '\n' + lessons[+b.dataset.tts].body, b));
     el.querySelectorAll('input[data-lesson]').forEach(cb => cb.onchange = () => setProgress(pr => {
       pr[u.id] = pr[u.id] || {}; pr[u.id].read = pr[u.id].read || {};
       if (cb.checked) pr[u.id].read[cb.dataset.lesson] = 1; else delete pr[u.id].read[cb.dataset.lesson];
     }));
+  }
+
+  // ---------- แบบทดสอบความสนใจอาชีพ (Holland Code / RIASEC) ----------
+  const CQ_TYPES = {
+    R: { icon: '🔧', name: 'นักลงมือทำ', en: 'Realistic', color: '#c2410c',
+      desc: 'ชอบใช้มือ ใช้เครื่องมือ ได้ลงมือทำของจริง ชอบงานที่เห็นผลเป็นชิ้นเป็นอัน และไม่กลัวงานที่ต้องออกแรงหรือทำกลางแจ้ง',
+      strong: 'ทักษะการใช้มือ ความอดทน แก้ปัญหาเฉพาะหน้าได้ดี',
+      jobs: ['ช่างยนต์', 'ช่างไฟฟ้า', 'วิศวกร', 'เกษตรกรยุคใหม่', 'เชฟ / พ่อครัว', 'นักกีฬา', 'ทหาร / ตำรวจ', 'นักบิน'],
+      path: 'สายวิทย์-คณิต (ถ้าสนใจวิศวกร) หรือ ปวช. ช่างอุตสาหกรรม / เกษตรกรรม / คหกรรม',
+      subj: 'การงานอาชีพ วิทยาศาสตร์ พลศึกษา' },
+    I: { icon: '🔬', name: 'นักคิดค้นคว้า', en: 'Investigative', color: '#1d4ed8',
+      desc: 'ช่างสงสัย ชอบหาคำตอบว่า "ทำไม" ชอบทดลอง ค้นคว้า วิเคราะห์ และแก้โจทย์ยาก ๆ ด้วยเหตุผล',
+      strong: 'คิดเป็นระบบ ใช้เหตุผล ช่างสังเกต ชอบเรียนรู้',
+      jobs: ['แพทย์', 'นักวิทยาศาสตร์', 'เภสัชกร', 'สัตวแพทย์', 'โปรแกรมเมอร์', 'นักวิเคราะห์ข้อมูล', 'นักวิจัย'],
+      path: 'สายวิทย์-คณิต แล้วต่อคณะวิทยาศาสตร์ แพทย์ วิศวกรรม หรือเทคโนโลยีสารสนเทศ',
+      subj: 'วิทยาศาสตร์ คณิตศาสตร์ วิทยาการคำนวณ' },
+    A: { icon: '🎨', name: 'นักสร้างสรรค์', en: 'Artistic', color: '#be185d',
+      desc: 'มีจินตนาการ ชอบสร้างสิ่งใหม่ ชอบแสดงออกผ่านศิลปะ ดนตรี การเขียน หรือการออกแบบ ไม่ชอบอะไรที่ซ้ำเดิมจนเกินไป',
+      strong: 'ความคิดสร้างสรรค์ จินตนาการ มีมุมมองไม่เหมือนใคร',
+      jobs: ['นักออกแบบกราฟิก', 'สถาปนิก', 'นักดนตรี', 'นักเขียน', 'ช่างภาพ', 'ครีเอเตอร์ / ยูทูบเบอร์', 'ดีไซเนอร์แฟชั่น', 'นักแสดง'],
+      path: 'สายศิลป์-ภาษา ศิลป์-คำนวณ หรือ ปวช. ศิลปกรรม / คอมพิวเตอร์กราฟิก แล้วต่อคณะศิลปกรรม สถาปัตย์ นิเทศศาสตร์',
+      subj: 'ศิลปะ ดนตรี ภาษาไทย ภาษาอังกฤษ' },
+    S: { icon: '🤝', name: 'นักช่วยเหลือ', en: 'Social', color: '#15803d',
+      desc: 'ใจดี ชอบช่วยเหลือ ดูแล และสอนผู้อื่น เข้ากับคนง่าย เป็นผู้ฟังที่ดี มีความสุขเมื่อเห็นคนอื่นมีความสุข',
+      strong: 'การสื่อสาร ความเห็นอกเห็นใจ การทำงานเป็นทีม',
+      jobs: ['ครู', 'พยาบาล', 'นักจิตวิทยา', 'นักสังคมสงเคราะห์', 'นักกายภาพบำบัด', 'มัคคุเทศก์ (ไกด์)', 'พนักงานบริการ / โรงแรม'],
+      path: 'สายวิทย์-คณิต (ถ้าสนใจพยาบาล กายภาพบำบัด) หรือสายศิลป์-ภาษา (ครู ไกด์ การโรงแรม)',
+      subj: 'สังคมศึกษา สุขศึกษา ภาษาไทย ภาษาอังกฤษ' },
+    E: { icon: '📈', name: 'นักธุรกิจ', en: 'Enterprising', color: '#a16207',
+      desc: 'กล้าคิด กล้าพูด กล้าตัดสินใจ ชอบเป็นผู้นำ ชอบโน้มน้าวคนอื่น ชอบตั้งเป้าหมายและการแข่งขัน สนใจเรื่องค้าขายและหารายได้',
+      strong: 'ความเป็นผู้นำ ความมั่นใจ การเจรจาต่อรอง',
+      jobs: ['เจ้าของธุรกิจ', 'แม่ค้า / พ่อค้าออนไลน์', 'นักการตลาด', 'พนักงานขาย', 'ผู้จัดการ', 'นักกฎหมาย', 'พิธีกร / ผู้ประกาศข่าว'],
+      path: 'สายศิลป์-คำนวณ ศิลป์-ภาษา หรือ ปวช. พาณิชยกรรม / การตลาด แล้วต่อคณะบริหารธุรกิจ นิติศาสตร์ นิเทศศาสตร์',
+      subj: 'การงานอาชีพ (งานธุรกิจ) สังคมศึกษา ภาษาอังกฤษ คณิตศาสตร์' },
+    C: { icon: '📋', name: 'นักจัดระบบ', en: 'Conventional', color: '#475569',
+      desc: 'ละเอียด รอบคอบ เป็นระเบียบ ชอบทำงานตามขั้นตอนที่ชัดเจน ชอบจัดการข้อมูล ตัวเลข และเอกสารให้ถูกต้องเรียบร้อย',
+      strong: 'ความรับผิดชอบ ความละเอียด ทำงานแม่นยำ',
+      jobs: ['นักบัญชี', 'พนักงานธนาคาร', 'เจ้าหน้าที่ธุรการ', 'เลขานุการ', 'เจ้าหน้าที่คลังสินค้า', 'บรรณารักษ์', 'เจ้าหน้าที่คีย์ข้อมูล'],
+      path: 'สายศิลป์-คำนวณ หรือ ปวช. การบัญชี / คอมพิวเตอร์ธุรกิจ แล้วต่อคณะบัญชี บริหารธุรกิจ',
+      subj: 'คณิตศาสตร์ วิทยาการคำนวณ การงานอาชีพ' },
+  };
+  const CQ_ITEMS = [
+    ['R', 'ซ่อมของใช้ที่เสีย เช่น พัดลม จักรยาน ปลั๊กไฟ'],
+    ['I', 'ทำการทดลองวิทยาศาสตร์ แล้วดูว่าเกิดอะไรขึ้น'],
+    ['A', 'วาดรูป ระบายสี หรือออกแบบสิ่งต่าง ๆ'],
+    ['S', 'อธิบายบทเรียนหรือสอนการบ้านให้เพื่อนเข้าใจ'],
+    ['E', 'เป็นหัวหน้ากลุ่ม วางแผนและแบ่งงานให้เพื่อน'],
+    ['C', 'จัดโต๊ะ ตู้ หรือแฟ้มงานให้เป็นระเบียบ'],
+    ['R', 'ปลูกต้นไม้ ทำสวน หรือเลี้ยงสัตว์'],
+    ['I', 'แก้โจทย์คณิตศาสตร์หรือเกมปริศนายาก ๆ'],
+    ['A', 'ร้องเพลง เล่นดนตรี หรือเต้น'],
+    ['S', 'ดูแลคนป่วย เด็กเล็ก หรือผู้สูงอายุ'],
+    ['E', 'ขายของ และคิดโปรโมชันให้คนอยากซื้อ'],
+    ['C', 'จดบันทึกรายรับ-รายจ่าย หรือทำบัญชีของตัวเอง'],
+    ['R', 'ใช้เครื่องมือช่าง เช่น ค้อน ไขควง สว่าน'],
+    ['I', 'หาคำตอบว่า "ทำไม" สิ่งต่าง ๆ จึงเป็นแบบนั้น'],
+    ['A', 'แต่งเรื่อง เขียนนิยาย หรือแต่งกลอน'],
+    ['S', 'รับฟังปัญหาและให้กำลังใจเพื่อน'],
+    ['E', 'พูดหน้าชั้น หรือโน้มน้าวให้คนอื่นเห็นด้วยกับเรา'],
+    ['C', 'ทำงานตามขั้นตอนที่ชัดเจน ละเอียด รอบคอบ'],
+    ['R', 'ทำงานกลางแจ้ง ได้ขยับร่างกาย ไม่ต้องนั่งอยู่กับที่'],
+    ['I', 'ค้นข้อมูลจากหนังสือหรืออินเทอร์เน็ตอย่างละเอียด'],
+    ['A', 'ถ่ายรูป ถ่ายคลิป หรือตัดต่อวิดีโอ'],
+    ['S', 'ทำงานกลุ่ม พูดคุย และรู้จักคนใหม่ ๆ'],
+    ['E', 'วางแผนหารายได้ หรือเก็บเงินทำธุรกิจเล็ก ๆ'],
+    ['C', 'ใช้คอมพิวเตอร์พิมพ์งาน ทำตาราง หรือกรอกข้อมูล'],
+    ['R', 'ประดิษฐ์ของด้วยมือ มากกว่านั่งอ่านทฤษฎี'],
+    ['I', 'เรียนรู้เรื่องร่างกาย สัตว์ อวกาศ หรือเทคโนโลยีใหม่ ๆ'],
+    ['A', 'ตกแต่งห้อง จัดจานอาหาร หรือแต่งตัวด้วยไอเดียของตัวเอง'],
+    ['S', 'ทำจิตอาสา หรือกิจกรรมที่ช่วยเหลือส่วนรวม'],
+    ['E', 'ตั้งเป้าหมาย แข่งขัน และพยายามทำให้ได้ที่หนึ่ง'],
+    ['C', 'ตรวจทานงานให้ถูกต้อง ไม่มีจุดผิดพลาด'],
+  ];
+  const CQ_KEY = 'kk.careerQuiz';
+  function mountCareerQuiz(host) {
+    const N = CQ_ITEMS.length;
+    let ans = [], q = 0;
+    const saved = store.get(CQ_KEY, null);
+    const start = () => {
+      host.innerHTML = `
+        <div class="cq-intro">
+          <div class="cq-big">🧭</div>
+          <h3>ฉันเหมาะกับอาชีพแบบไหน?</h3>
+          <p>อ่านกิจกรรม ${N} ข้อ แล้วเลือกตามความรู้สึกจริงของตัวเอง <b>ไม่มีคำตอบถูกหรือผิด</b> ใช้เวลาประมาณ 5 นาที ทำเสร็จระบบจะวิเคราะห์ผลให้ทันที</p>
+          <div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap">
+            <button class="btn primary" data-cq="go">▶ เริ่มทำแบบทดสอบ</button>
+            ${saved ? '<button class="btn" data-cq="last">ดูผลครั้งล่าสุด</button>' : ''}
+          </div>
+        </div>`;
+      host.querySelector('[data-cq=go]').onclick = () => { ans = []; q = 0; ask(); };
+      const l = host.querySelector('[data-cq=last]'); if (l) l.onclick = () => result(saved.ans);
+    };
+    const ask = () => {
+      const [, text] = CQ_ITEMS[q];
+      host.innerHTML = `
+        <div class="cq-q">
+          <div class="cq-top"><span>ข้อ ${q + 1} / ${N}</span>${q ? '<button class="cq-back" data-cq="back">‹ ย้อนกลับ</button>' : ''}</div>
+          <div class="cq-bar"><i style="width:${(q / N) * 100}%"></i></div>
+          <p class="cq-stem">ฉันชอบ…</p>
+          <p class="cq-text">${esc(text)}</p>
+          <div class="cq-opts">
+            <button data-v="2" class="${ans[q] === 2 ? 'on' : ''}"><span>😍</span>ชอบมาก</button>
+            <button data-v="1" class="${ans[q] === 1 ? 'on' : ''}"><span>🙂</span>เฉย ๆ</button>
+            <button data-v="0" class="${ans[q] === 0 ? 'on' : ''}"><span>🙅</span>ไม่ชอบ</button>
+          </div>
+        </div>`;
+      host.querySelectorAll('.cq-opts button').forEach(b => b.onclick = () => {
+        ans[q] = +b.dataset.v;
+        if (q < N - 1) { q++; ask(); } else { store.set(CQ_KEY, { ans, at: Date.now() }); result(ans); }
+      });
+      const bk = host.querySelector('[data-cq=back]'); if (bk) bk.onclick = () => { q--; ask(); };
+      host.scrollIntoView({ block: 'nearest' });
+    };
+    const result = a => {
+      const score = { R: 0, I: 0, A: 0, S: 0, E: 0, C: 0 };
+      CQ_ITEMS.forEach(([t], k) => { score[t] += a[k] || 0; });
+      const max = N / 6 * 2;
+      const order = Object.keys(score).sort((x, y) => score[y] - score[x]);
+      const top = order.slice(0, 3), total = order.reduce((s, t) => s + score[t], 0);
+      const st = store.get(K.student, null);
+      const who = st && st.name ? `${esc(st.name)}${st.room ? ' ' + esc(st.room) : ''}${st.no ? ' เลขที่ ' + esc(st.no) : ''}` : '';
+      const T = t => CQ_TYPES[t];
+      const tie = score[order[0]] === score[order[1]];
+      const card = (t, rank) => `
+        <div class="cq-type ${rank ? 'minor' : 'major'}" style="--c:${T(t).color}">
+          <div class="cq-type-h"><span class="cq-ic">${T(t).icon}</span><div><small>${rank ? 'ความสนใจรองอันดับ ' + (rank + 1) : 'ความสนใจเด่นที่สุด'}</small><b>${T(t).name} <span class="cq-en">(${T(t).en})</span></b></div></div>
+          <p>${T(t).desc}</p>
+          ${rank ? '' : `<p><b>จุดเด่น:</b> ${T(t).strong}</p>`}
+          <p><b>อาชีพที่น่าสนใจ:</b></p>
+          <div class="cq-chips">${T(t).jobs.map(j => `<span>${j}</span>`).join('')}</div>
+          ${rank ? '' : `<p><b>เส้นทางการเรียนต่อ:</b> ${T(t).path}</p><p><b>วิชาที่ควรตั้งใจเรียน:</b> ${T(t).subj}</p>`}
+        </div>`;
+      host.innerHTML = `
+        <div class="cq-result">
+          <div class="cq-res-head">
+            <small>ผลแบบทดสอบความสนใจอาชีพ (Holland Code)${who ? ' · ' + who : ''}</small>
+            <div class="cq-code">${top.map(t => `<span style="background:${T(t).color}">${t}</span>`).join('')}</div>
+            <p>รหัสอาชีพของฉันคือ <b>${top.join('')}</b> = ${top.map(t => T(t).name).join(' + ')}</p>
+          </div>
+          ${total < 12 ? '<p class="cq-note">💡 คะแนนรวมค่อนข้างน้อย แปลว่าตอนนี้ยังไม่ค่อยมีกิจกรรมที่ชอบชัดเจน ไม่เป็นไรเลย! ลองหากิจกรรมใหม่ ๆ ทำดู แล้วกลับมาทำแบบทดสอบอีกครั้ง</p>' : ''}
+          ${tie ? '<p class="cq-note">💡 มีด้านที่คะแนนเท่ากัน แปลว่าเราสนใจหลายด้านพอ ๆ กัน ลองอ่านทั้งสองแบบแล้วดูว่าแบบไหนใช่ตัวเรามากกว่า</p>' : ''}
+          <div class="cq-bars">${order.map(t => `
+            <div class="cq-row"><span class="cq-lbl">${T(t).icon} ${T(t).name}</span><span class="cq-track"><i style="width:${Math.round(score[t] / max * 100)}%;background:${T(t).color}"></i></span><span class="cq-pct">${Math.round(score[t] / max * 100)}%</span></div>`).join('')}
+          </div>
+          ${card(top[0], 0)}
+          <div class="cq-minors">${card(top[1], 1)}${card(top[2], 2)}</div>
+          <div class="cq-tip">
+            <b>📝 นำผลไปใช้ต่อ</b>
+            <ul><li>เลือกอาชีพที่สนใจจากผลนี้ 1 อาชีพ แล้วนำไปเขียนในงาน <b>"อาชีพในฝันของฉัน"</b></li>
+            <li>ผลนี้เป็น<b>แนวทาง</b>ให้รู้จักตัวเอง ไม่ใช่คำตัดสิน ความสนใจเปลี่ยนได้เมื่อเราโตขึ้นและได้ลองทำสิ่งใหม่ ๆ</li>
+            <li>ปรึกษาครูแนะแนวหรือผู้ปกครองเพิ่มเติม ก่อนตัดสินใจเลือกสายการเรียน</li></ul>
+          </div>
+          <div class="row cq-actions"><button class="btn" data-cq="again">🔄 ทำใหม่</button><span class="spacer"></span><button class="btn primary" data-cq="print">🖨️ พิมพ์ / บันทึกผล</button></div>
+          <div class="cq-more"><b>อยากลองแบบทดสอบมาตรฐานเพิ่มเติม</b>
+            <ul><li><a href="https://www.trueplookpanya.com/quiz/start/73" target="_blank" rel="noopener" data-ext>คุณเหมาะกับงานสายอาชีพใด</a> <span class="small muted">· ทรูปลูกปัญญา</span></li>
+            <li><a href="https://www.trueplookpanya.com/quiz/start/55" target="_blank" rel="noopener" data-ext>แบบประเมินการรับรู้ความสามารถของตนด้านอาชีพ</a> <span class="small muted">· ทรูปลูกปัญญา</span></li>
+            <li><a href="https://www.trueplookpanya.com/quiz/quizcategory?cat_id=4" target="_blank" rel="noopener" data-ext>รวมแบบทดสอบความถนัดทางอาชีพ</a> <span class="small muted">· ทรูปลูกปัญญา</span></li></ul>
+          </div>
+        </div>`;
+      wireExtLinks(host);
+      host.querySelector('[data-cq=again]').onclick = () => { ans = []; q = 0; ask(); };
+      host.querySelector('[data-cq=print]').onclick = () => {
+        document.body.classList.add('cq-printing'); host.classList.add('cq-print-me');
+        const done = () => { document.body.classList.remove('cq-printing'); host.classList.remove('cq-print-me'); window.removeEventListener('afterprint', done); };
+        window.addEventListener('afterprint', done); window.print();
+      };
+      host.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    };
+    start();
   }
 
   function tabSlides(el, u) { el.innerHTML = '<div class="card"><div id="slideHost"></div></div>'; slideViewer(el.querySelector('#slideHost'), u.slides); }
@@ -336,10 +677,18 @@
   function slideViewer(host, slides) {
     let i = 0;
     host.innerHTML = `
-      <div class="slide-viewer"><img alt="" id="sv-img"></div>
+      <div class="slide-viewer"><img alt="" id="sv-img">
+        <div class="sv-fs-bar">
+          <button type="button" data-fs="prev" aria-label="สไลด์ก่อนหน้า">‹</button>
+          <span class="sv-fs-count"></span>
+          <button type="button" data-fs="next" aria-label="สไลด์ถัดไป">›</button>
+          <button type="button" data-fs="exit" aria-label="ออกจากเต็มจอ">✕ ออก</button>
+        </div>
+      </div>
       <div class="slide-nav">
         <button class="btn" id="sv-prev">‹ ก่อนหน้า</button>
-        <span class="muted" id="sv-count"></span>
+        <span class="sv-mid"><span class="muted" id="sv-count"></span>
+          <button class="btn sv-fs-btn" id="sv-fs" title="เปิดสไลด์เต็มจอสำหรับสอน (กดลูกศรซ้าย/ขวาเพื่อเปลี่ยนหน้า)">⛶ เต็มจอ</button></span>
         <button class="btn" id="sv-next">ถัดไป ›</button>
       </div>
       <details style="margin-top:10px"><summary class="small muted" style="cursor:pointer">ดูสไลด์ทั้งหมด</summary>
@@ -350,6 +699,8 @@
       i = (k + slides.length) % slides.length;
       img.src = slides[i]; img.alt = 'สไลด์ที่ ' + (i + 1);
       host.querySelector('#sv-count').textContent = (i + 1) + ' / ' + slides.length;
+      host.querySelector('.sv-fs-count').textContent = (i + 1) + ' / ' + slides.length;
+      [slides[i + 1], slides[i - 1]].forEach(n => { if (n) { const p = new Image(); p.src = n; } });
       host.querySelectorAll('.thumbs button').forEach(b => b.setAttribute('aria-current', +b.dataset.i === i));
     };
     host.querySelector('#sv-prev').onclick = () => show(i - 1);
@@ -358,7 +709,47 @@
     let x0 = null;
     img.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
     img.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) show(i + (dx < 0 ? 1 : -1)); x0 = null; });
-    img.onclick = () => openFile(slides[i]);
+    // ---- เต็มจอสำหรับสอนหน้าห้อง ----
+    const box = host.querySelector('.slide-viewer');
+    const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+    const isFull = () => fsEl() === box || box.classList.contains('sv-full');
+    const enterFull = () => {
+      const req = box.requestFullscreen || box.webkitRequestFullscreen;
+      if (req) { try { const r = req.call(box); if (r && r.catch) r.catch(() => box.classList.add('sv-full')); return; } catch (e) {} }
+      box.classList.add('sv-full'); document.body.style.overflow = 'hidden';   // iPhone: ใช้เต็มหน้าต่างแทน
+    };
+    const exitFull = () => {
+      if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      box.classList.remove('sv-full'); document.body.style.overflow = '';
+    };
+    host.querySelector('#sv-fs').onclick = enterFull;
+    box.querySelectorAll('.sv-fs-bar button').forEach(b => b.onclick = e => {
+      e.stopPropagation(); const a = b.dataset.fs;
+      if (a === 'prev') show(i - 1); else if (a === 'next') show(i + 1); else exitFull();
+    });
+    img.onclick = e => {
+      if (!isFull()) return openFile(slides[i]);
+      const r = img.getBoundingClientRect();
+      show(i + (e.clientX - r.left < r.width / 3 ? -1 : 1));    // แตะซ้าย = ย้อน, แตะขวา = ถัดไป
+    };
+    img.addEventListener('dblclick', e => { e.preventDefault(); });
+    let hideT; const wake = () => { box.classList.add('sv-ui'); clearTimeout(hideT); hideT = setTimeout(() => box.classList.remove('sv-ui'), 2500); };
+    box.addEventListener('mousemove', () => { if (isFull()) wake(); });
+    box.addEventListener('touchstart', () => { if (isFull()) wake(); }, { passive: true });
+    const onFsChange = () => { if (isFull()) wake(); };
+    document.addEventListener('fullscreenchange', onFsChange); document.addEventListener('webkitfullscreenchange', onFsChange);
+    const onKey = e => {
+      if (!host.isConnected) { document.removeEventListener('keydown', onKey); return; }
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName || ''))) return;
+      const full = isFull();
+      if (['ArrowRight', 'PageDown'].includes(e.key) || (full && (e.key === ' ' || e.key === 'Enter'))) { e.preventDefault(); show(i + 1); }
+      else if (['ArrowLeft', 'PageUp'].includes(e.key) || (full && e.key === 'Backspace')) { e.preventDefault(); show(i - 1); }
+      else if (full && e.key === 'Home') show(0);
+      else if (full && e.key === 'End') show(slides.length - 1);
+      else if (e.key === 'Escape' && box.classList.contains('sv-full')) exitFull();
+      else if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey) { full ? exitFull() : enterFull(); }
+    };
+    document.addEventListener('keydown', onKey);
     show(0);
   }
 
@@ -389,6 +780,63 @@
         <span class="spacer"></span><span class="pill">เปิด</span>
       </a>`).join('')}</div>`;
     el.querySelectorAll('.file-row').forEach(a => a.onclick = e => { e.preventDefault(); openFile(u.files[+a.dataset.k].path); });
+  }
+
+  function tabGame(el, u) {
+    const g = u.game || {};
+    el.innerHTML = `<div class="card game-card">
+      <div class="game-hero">${esc(g.icon || '🎮')}</div>
+      <h2>${esc(g.title || 'เกมทบทวนบทเรียน')}</h2>
+      <p>${esc(g.desc || '')}</p>
+      ${(g.how || []).length ? `<ul class="game-how">${g.how.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      <div><a class="btn primary game-play" href="${esc(g.file)}">▶️ เล่นเลย</a></div>
+      ${(() => { const s = gameStats()[u.id] || {}; return s.plays ? `<p class="gt-stars">${starRow(s.stars || 0)}</p><p class="small muted">เล่นแล้ว ${s.plays} ครั้ง · สถิติสูงสุด ${s.best}</p>` : ''; })()}
+      <p class="small"><a href="#/games">🏅 ดูดาวสะสมทุกเกมและเหรียญรางวัล ›</a></p>
+      <p class="small muted">เล่นได้ทั้งมือถือและคอมพิวเตอร์ · สุ่มโจทย์ใหม่ทุกครั้ง · เปิดเสียงได้ 🔊</p>
+    </div>`;
+  }
+
+  function tabPretest(el, u) {
+    const ex = u.pretest || [];
+    const st = store.get(K.student, null);
+    const t = curTest(u);
+    const sc = r => `<b>${r.score}/${r.total}</b> <span class="muted small">(${new Date(r.at).toLocaleDateString('th-TH')})</span>`;
+    const gain = t.pre && t.post ? t.post.score - t.pre.score : null;
+    el.innerHTML = `<div class="card stack">
+      <h2>📝 แบบทดสอบก่อนเรียน – หลังเรียน</h2>
+      <p>${ex.length} ข้อ · ปรนัย 4 ตัวเลือก · ใช้ข้อสอบชุดเดียวกันทั้งก่อนและหลังเรียน เพื่อดูว่าเราเก่งขึ้นกี่ข้อ</p>
+      ${st ? `<p class="small muted">ผู้ทำ: ${esc(st.name)} · ${esc(st.room)} เลขที่ ${esc(st.no)} · เลขประจำตัว ${esc(st.studentId)} · <a href="#" id="chgStudent">เปลี่ยน</a></p>` : ''}
+      <div class="pp-steps">
+        <div class="pp-step ${t.pre ? 'done' : 'now'}">
+          <div class="pp-n">1</div><div><b>ก่อนเรียน</b><br>
+          ${t.pre ? `✅ ได้ ${sc(t.pre)}` : `<span class="small muted">ทำก่อนเริ่มเรียน วัดความรู้เดิม ไม่มีผลต่อคะแนนเก็บ ทำได้ 1 ครั้ง</span><br><a class="btn primary sm" href="#/quiz/${esc(u.id)}/pre">เริ่มทำแบบทดสอบก่อนเรียน</a>`}</div>
+        </div>
+        <div class="pp-step ${!t.pre ? 'lock' : t.post ? 'done' : 'now'}">
+          <div class="pp-n">2</div><div><b>หลังเรียน</b><br>
+          ${!t.pre ? '<span class="small muted">🔒 ทำแบบทดสอบก่อนเรียนก่อน แล้วเรียนเนื้อหาให้จบ จึงทำหลังเรียนได้</span>'
+            : t.post ? `✅ ได้ ${sc(t.post)} <a class="btn sm" href="#/quiz/${esc(u.id)}/post">ทำอีกครั้ง</a>`
+            : `<span class="small muted">เรียนเนื้อหาจบแล้ว มาทำข้อสอบชุดเดิมอีกครั้ง</span><br><a class="btn primary sm" href="#/quiz/${esc(u.id)}/post">เริ่มทำแบบทดสอบหลังเรียน</a>`}</div>
+        </div>
+      </div>
+      ${gain != null ? gainHtml(t.pre, t.post) : ''}
+      ${t.pre && !t.post ? `<div class="row"><a class="btn" href="#/unit/${esc(u.id)}/lessons">📖 ไปเรียนเนื้อหา</a></div>` : ''}
+    </div>`;
+    const c = el.querySelector('#chgStudent');
+    if (c) c.onclick = e => { e.preventDefault(); studentForm(() => render()); };
+  }
+  function gainHtml(pre, post) {
+    const g = post.score - pre.score;
+    const head = g > 0 ? `🎉 เก่งขึ้น <b>${g}</b> ข้อ!` : g === 0 ? '🙂 คะแนนเท่าเดิม' : '💪 คะแนนยังไม่เพิ่มขึ้น';
+    const tip = g > 0 ? (post.score === post.total ? 'ได้เต็ม ยอดเยี่ยมมาก!' : 'เก่งมาก! ทบทวนข้อที่ยังผิดอีกนิด จะได้เต็มแน่นอน')
+      : 'ลองกลับไปทบทวนเนื้อหา แล้วทำแบบทดสอบหลังเรียนอีกครั้งนะ';
+    const w = n => Math.round(n.score / n.total * 100);
+    return `<div class="gain ${g > 0 ? 'up' : 'flat'}">
+      <div class="gain-head">${head}</div>
+      <div class="gain-bars">
+        <div><span>ก่อนเรียน</span><i style="width:${w(pre)}%"></i><b>${pre.score}/${pre.total}</b></div>
+        <div><span>หลังเรียน</span><i class="post" style="width:${w(post)}%"></i><b>${post.score}/${post.total}</b></div>
+      </div>
+      <div class="small">${tip}</div></div>`;
   }
 
   function tabExercise(el, u) {
@@ -440,16 +888,19 @@
   }
 
   // ================= QUIZ =================
-  route(/^\/quiz\/([^/]+)$/, function quiz(id) {
+  route(/^\/quiz\/([^/]+)(?:\/(pre|post))?$/, function quiz(id, mode) {
+    const pre = mode === 'pre' || mode === 'post' ? mode : '';
     const u = unitById(id);
     if (!u) { location.hash = '#/'; return; }
     const st = store.get(K.student, null);
-    if (!st || !/^ม\.\d+\/\d+$/.test(st.room || '') || !/^\d+$/.test(st.no || '')) { $app.innerHTML = ''; studentForm(() => render()); return; }
+    if (!st || !/^ม\.\d+\/\d+$/.test(st.room || '') || !/^\d+$/.test(st.no || '') || (mode && !st.studentId)) { $app.innerHTML = ''; studentForm(() => render()); return; }
     $app.style.setProperty('--unit', u.color || '#2b4c7e');
-    const items = (u.exercises || []).map(q => q.type === 'match' ? Object.assign({}, q, { _right: shuffle(q.pairs.map(p => p[1])) }) : q);
+    const tr = testRec(st.studentId, u.id);
+    if ((pre === 'pre' && tr.pre) || (pre === 'post' && !tr.pre)) { location.hash = '#/unit/' + id + '/pretest'; return; }
+    const items = (pre ? u.pretest || [] : u.exercises || []).map(q => q.type === 'match' ? Object.assign({}, q, { _right: shuffle(q.pairs.map(p => p[1])) }) : q);
     const ans = {};
     $app.innerHTML = `
-      <h1>✏️ แบบฝึกหัด: ${esc(u.title)}</h1>
+      <h1>${pre === 'pre' ? '📝 แบบทดสอบก่อนเรียน' : pre === 'post' ? '📝 แบบทดสอบหลังเรียน' : '✏️ แบบฝึกหัด'}: ${esc(u.title)}</h1>
       <p class="muted small">${esc(st.name)} · ${esc(st.room)} เลขที่ ${esc(st.no)}</p>
       <form id="quizForm" class="stack" autocomplete="off">
         ${items.map((q, i) => qHtml(q, i)).join('')}
@@ -478,7 +929,7 @@
       e.preventDefault();
       const missing = items.filter((q, i) => !answered(q, ans[i])).length;
       if (missing && !(await askConfirm(`ยังไม่ได้ตอบ ${missing} ข้อ ต้องการส่งเลยหรือไม่?`, 'ส่งเลย'))) return;
-      grade(u, items, ans, st);
+      grade(u, items, ans, st, pre);
     };
     updateCount();
   });
@@ -520,12 +971,12 @@
     return 0;
   }
 
-  function grade(u, items, ans, st) {
+  function grade(u, items, ans, st, pre) {
     let score = 0;
     const detail = [];
     const form = document.getElementById('quizForm');
     // Teacher setting: by default a wrong answer shows only "wrong", never the key (students share keys with friends)
-    const reveal = !!(C.settings || {}).showAnswers;
+    const reveal = !pre && !!(C.settings || {}).showAnswers; // pre-test never shows answers (same items may come up again)
     items.forEach((q, i) => {
       const s = scoreItem(q, ans[i]); score += s;
       const card = document.getElementById('q-' + i);
@@ -549,7 +1000,7 @@
       } else if (q.type === 'short') {
         detail.push(String(ans[i] || '').slice(0, 500));
       }
-      const show = reveal || s; // explanations/sample answers only when correct, or when the teacher enables answers
+      const show = !pre && (reveal || s); // explanations/sample answers only when correct, or when the teacher enables answers
       let msg = '';
       if (q.type === 'short') {
         msg = `<b>${s ? '✓ คำตอบมีประเด็นสำคัญ' : '✗ คำตอบยังไม่ครบประเด็น'}</b>` +
@@ -562,7 +1013,7 @@
         msg = `<b>${s ? '✓ ถูกต้อง' : '✗ ยังไม่ถูก'}</b>` + (!s && reveal ? ' · เฉลย: ' + right : '');
       }
       if (show && q.explain) msg += `<br>${esc(q.explain)}`;
-      if (!show) msg += '<br><span class="small">ลองกลับไปทบทวนเนื้อหาแล้วทำใหม่อีกครั้งนะ</span>';
+      if (!show && !pre) msg += '<br><span class="small">ลองกลับไปทบทวนเนื้อหาแล้วทำใหม่อีกครั้งนะ</span>';
       fb.innerHTML = `<div class="feedback ${q.type === 'short' ? 'info' : s ? 'good' : 'bad'}">${msg}</div>`;
     });
     form.querySelector('.quiz-bar').remove();
@@ -571,21 +1022,25 @@
     const now = new Date();
     const rec = {
       timestamp: now.toISOString(), name: st.name, room: st.room, no: st.no, studentId: st.studentId,
-      unitId: u.id, unit: u.title, score, total, percent: total ? Math.round(score / total * 100) : 0,
+      unitId: u.id, unit: u.title + (pre === 'pre' ? ' (ก่อนเรียน)' : pre === 'post' ? ' (หลังเรียน)' : ''), score, total, percent: total ? Math.round(score / total * 100) : 0,
       answers: detail.join(' | '), app: isAndroid ? 'android' : 'web',
     };
     setProgress(p => {
       const e = p[u.id] = p[u.id] || {};
+      if (pre) return;
       e.attempts = (e.attempts || 0) + 1;
       if (!e.best || score > e.best.score) e.best = { score, total, at: rec.timestamp };
     });
 
+    let tr = null;
+    if (pre) { setTestRec(st.studentId, u.id, r => { if (pre === 'pre') r.pre = r.pre || { score, total, at: rec.timestamp }; else r.post = { score, total, at: rec.timestamp }; tr = r; }); }
     const res = document.createElement('div');
     res.className = 'card result-card';
     res.innerHTML = `
-      <div class="muted">ผลแบบฝึกหัด · ${esc(u.title)}</div>
+      <div class="muted">${pre === 'pre' ? 'ผลแบบทดสอบก่อนเรียน' : pre === 'post' ? 'ผลแบบทดสอบหลังเรียน' : 'ผลแบบฝึกหัด'} · ${esc(u.title)}</div>
       <div class="score-big">${score}/${total}</div>
-      <div>${rec.percent >= 80 ? '🎉 ยอดเยี่ยม!' : rec.percent >= 50 ? '👍 ดีแล้ว ทบทวนข้อที่ผิดอีกนิดนะ' : '📖 ลองกลับไปอ่านเนื้อหาอีกครั้งแล้วทำใหม่นะ'}</div>
+      ${pre === 'post' && tr && tr.pre ? gainHtml(tr.pre, tr.post) : ''}
+      <div>${pre === 'pre' ? '📝 นี่คือความรู้เดิมของเรา ไม่ต้องกังวลถ้ายังได้น้อย เรียนจบหน่วยแล้วกลับมาทำแบบทดสอบหลังเรียน จะเห็นว่าเราเก่งขึ้นกี่ข้อ!' : pre === 'post' ? '' : rec.percent >= 80 ? '🎉 ยอดเยี่ยม!' : rec.percent >= 50 ? '👍 ดีแล้ว ทบทวนข้อที่ผิดอีกนิดนะ' : '📖 ลองกลับไปอ่านเนื้อหาอีกครั้งแล้วทำใหม่นะ'}</div>
       <dl class="result-meta">
         <dt>ชื่อ</dt><dd>${esc(st.name)}</dd>
         <dt>ห้อง/เลขที่</dt><dd>${esc(st.room)} เลขที่ ${esc(st.no)}</dd>
@@ -594,14 +1049,22 @@
       </dl>
       <div id="sendStatus"></div>
       <div class="row" style="justify-content:center;margin-top:14px">
-        <a class="btn" href="#/unit/${esc(u.id)}/lessons">📖 ทบทวนเนื้อหา</a>
-        <button class="btn primary" id="retry">ทำใหม่</button>
+        ${pre === 'pre' ? `<a class="btn primary" href="#/unit/${esc(u.id)}/lessons">📖 เริ่มเรียนเนื้อหา</a>` : pre === 'post' ? `<a class="btn" href="#/unit/${esc(u.id)}/lessons">📖 ทบทวนเนื้อหา</a><a class="btn primary" href="#/unit/${esc(u.id)}/pretest">ดูผลก่อน-หลังเรียน</a>` : `<a class="btn" href="#/unit/${esc(u.id)}/lessons">📖 ทบทวนเนื้อหา</a>
+        <button class="btn primary" id="retry">ทำใหม่</button>`}
       </div>
-      <p class="small muted" style="margin-top:10px">${(C.settings || {}).showAnswers ? 'เลื่อนลงเพื่อดูเฉลยแต่ละข้อ' : 'เลื่อนลงเพื่อดูว่าข้อไหนถูก ข้อไหนยังไม่ถูก'}</p>`;
+      <p class="small muted" style="margin-top:10px">${pre ? 'แบบทดสอบก่อน-หลังเรียนจะไม่เฉลย เพื่อให้นักเรียนไปค้นหาคำตอบจากบทเรียนเอง' : (C.settings || {}).showAnswers ? 'เลื่อนลงเพื่อดูเฉลยแต่ละข้อ' : 'เลื่อนลงเพื่อดูว่าข้อไหนถูก ข้อไหนยังไม่ถูก'}</p>`;
     form.prepend(res);
-    res.querySelector('#retry').onclick = () => render();
+    const rt = res.querySelector('#retry'); if (rt) rt.onclick = () => render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
     submitScore(rec, res.querySelector('#sendStatus'));
+    if (pre === 'post' && tr && tr.pre) {
+      const g = tr.post.score - tr.pre.score;
+      modal(`<div class="gain-pop">${g > 0 ? '<div class="gain-emoji">🎉🏆🎉</div>' : '<div class="gain-emoji">💪</div>'}
+        <h2>${g > 0 ? `เก่งขึ้น ${g} ข้อ!` : g === 0 ? 'คะแนนเท่าเดิม' : 'ยังไม่เพิ่มขึ้น ลองอีกครั้งนะ'}</h2>
+        <p>ก่อนเรียน <b>${tr.pre.score}/${tr.pre.total}</b> → หลังเรียน <b>${tr.post.score}/${tr.post.total}</b></p>
+        <p class="small muted">${esc(st.name)} · เลขประจำตัว ${esc(st.studentId)}</p>
+        <button class="btn primary" data-close>ตกลง</button></div>`);
+    }
   }
 
   // ---------- score submission (Google Sheets via Apps Script) ----------
@@ -788,7 +1251,7 @@
     ensureDraft();
     const u = draft.units.find(x => x.id === id);
     if (!u) { location.hash = '#/teacher'; return; }
-    ['objectives', 'lessons', 'slides', 'videos', 'files', 'exercises', 'sources'].forEach(k => { u[k] = u[k] || []; });
+    ['objectives', 'lessons', 'slides', 'videos', 'files', 'exercises', 'pretest', 'sources'].forEach(k => { u[k] = u[k] || []; });
     $app.style.setProperty('--unit', u.color || '#2b4c7e');
     $app.innerHTML = `<div class="stack">
       <div class="row"><h1 style="margin:0">${esc(u.icon)} แก้ไข: ${esc(u.title)}</h1><span class="spacer"></span><a class="btn sm" href="#/unit/${esc(u.id)}">ดูหน้านักเรียน</a></div>
@@ -808,7 +1271,8 @@
       <details class="t-item"><summary>🖼️ สไลด์ (<span data-count="slides">${u.slides.length}</span> ภาพ)</summary><div id="ed-slides"></div></details>
       <details class="t-item"><summary>▶️ วิดีโอ (<span data-count="videos">${u.videos.length}</span>)</summary><div id="ed-videos"></div></details>
       <details class="t-item"><summary>📄 เอกสาร/ใบงาน (<span data-count="files">${u.files.length}</span>)</summary><div id="ed-files"></div></details>
-      <details class="t-item"><summary>✏️ แบบฝึกหัด (<span data-count="exercises">${u.exercises.length}</span> ข้อ)</summary><div id="ed-ex"></div></details>
+      <details class="t-item"><summary>📝 แบบทดสอบก่อน-หลังเรียน (<span data-count="pretest">${u.pretest.length}</span> ข้อ)</summary><div id="ed-pre"></div></details>
+      <details class="t-item"><summary>✏️ แบบฝึกหัดหลังเรียน (<span data-count="exercises">${u.exercises.length}</span> ข้อ)</summary><div id="ed-ex"></div></details>
       <details class="t-item"><summary>📚 แหล่งที่มา (<span data-count="sources">${u.sources.length}</span>)</summary><div id="ed-src"></div></details>
       <a class="btn" href="#/teacher">‹ กลับหน้าครู</a>
     </div>`;
@@ -826,6 +1290,7 @@
     slideEditor($('ed-slides'), u, 'slides');
     linkListEditor($('ed-videos'), u.videos, 'url', 'ลิงก์ YouTube', 'https://www.youtube.com/watch?v=...');
     linkListEditor($('ed-files'), u.files, 'path', 'ที่อยู่ไฟล์ (เช่น files/u1/xxx.pdf) หรือลิงก์ Google Drive', 'files/u1/ชื่อไฟล์.pdf');
+    exerciseEditor($('ed-pre'), u, 'pretest');
     exerciseEditor($('ed-ex'), u);
     sourceEditor($('ed-src'), u.sources);
   });
@@ -954,8 +1419,8 @@
     draw();
   }
 
-  function exerciseEditor(host, u) {
-    const arr = u.exercises;
+  function exerciseEditor(host, u, key) {
+    const arr = u[key || 'exercises'];
     const draw = () => {
       host.innerHTML = arr.map((q, i) => `<details class="t-item" data-qi="${i}"><summary>${i + 1}. [${TYPE_NAMES[q.type]}] ${esc(q.q).slice(0, 70)}</summary>
           ${qEditHtml(q, i)}

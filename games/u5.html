@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>มือถือของฉัน จับโกหกให้ได้!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&family=Prompt:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="g.css">
+<style>
+  body { background: radial-gradient(circle at 20% 10%, #312e81, #0f172a 70%); min-height: 100vh; color: #e5e7eb; }
+  .g-wrap { max-width: 460px; }
+  .g-card { color: #1f2430; }
+  .shield { display: flex; align-items: center; gap: 8px; margin: 4px 0 10px; font-weight: 700; }
+  .shield .g-bar { flex: 1; background: rgba(255,255,255,.15); } .shield .g-bar i { background: linear-gradient(90deg, #22d3ee, #a3e635); }
+  .phone { position: relative; margin: 0 auto; width: 100%; max-width: 380px; border-radius: 40px; padding: 12px; background: #111827; box-shadow: 0 0 0 3px #374151, 0 20px 50px rgba(0,0,0,.6); }
+  .screen { position: relative; border-radius: 30px; overflow: hidden; min-height: 600px; background: linear-gradient(160deg, #a5b4fc, #f0abfc); display: flex; flex-direction: column; color: #111827; }
+  .notch { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: 90px; height: 22px; background: #111827; border-radius: 99px; z-index: 5; }
+  .status { display: flex; justify-content: space-between; padding: 8px 22px 4px; font-size: .8rem; font-weight: 700; }
+  .home { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; padding: 40px 18px; align-content: start; }
+  .home .ic { aspect-ratio: 1; border-radius: 16px; background: rgba(255,255,255,.55); display: grid; place-items: center; font-size: 1.7rem; }
+  .noti { position: absolute; left: 10px; right: 10px; top: 36px; z-index: 6; background: rgba(255,255,255,.96); border-radius: 18px; padding: 10px 12px; box-shadow: 0 8px 24px rgba(0,0,0,.25); display: flex; gap: 10px; align-items: center; text-align: left; border: 0; width: calc(100% - 20px); animation: drop .5s cubic-bezier(.2,1.4,.5,1); }
+  @keyframes drop { from { transform: translateY(-120px); } }
+  .noti .ap { font-size: 1.6rem; } .noti b { display: block; font-size: .9rem; } .noti span { font-size: .85rem; color: #4b5563; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .tapme { text-align: center; font-weight: 700; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.4); margin-top: auto; padding: 0 0 26px; animation: blink 1.2s infinite; }
+  @keyframes blink { 50% { opacity: .4; } }
+  .app { flex: 1; display: flex; flex-direction: column; background: #fff; }
+  .apphead { display: flex; align-items: center; gap: 10px; padding: 10px 14px; color: #fff; font-weight: 700; }
+  .apphead .av { width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.3); display: grid; place-items: center; font-size: 1.3rem; }
+  .apphead small { display: block; font-weight: 400; opacity: .85; font-size: .78rem; }
+  .chat { flex: 1; padding: 14px; background: #eef2f7; display: flex; flex-direction: column; gap: 8px; }
+  .msg { max-width: 88%; background: #fff; border-radius: 4px 16px 16px 16px; padding: 10px 12px; line-height: 1.45; font-size: .97rem; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .msg a, .lnk { color: #2563eb; text-decoration: underline; word-break: break-all; }
+  .msg .t { display: block; font-size: .72rem; color: #9ca3af; text-align: right; margin-top: 4px; }
+  .call { flex: 1; background: linear-gradient(#1e3a8a, #0f172a); color: #fff; text-align: center; padding: 40px 16px 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .call .face { font-size: 5rem; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.12); display: grid; place-items: center; animation: ring 1.2s infinite; }
+  @keyframes ring { 50% { box-shadow: 0 0 0 16px rgba(255,255,255,.08); } }
+  .call .sub { background: rgba(0,0,0,.35); border-radius: 12px; padding: 10px 12px; font-size: .95rem; line-height: 1.45; margin-top: 10px; }
+  .post { margin: 12px; background: #fff; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.1); overflow: hidden; }
+  .post .ph { padding: 10px 12px; display: flex; gap: 8px; align-items: center; font-weight: 700; } .post .ph small { display: block; font-weight: 400; color: #6b7280; font-size: .78rem; }
+  .post .body { padding: 0 12px 10px; line-height: 1.5; }
+  .post .img { font-size: 4rem; text-align: center; background: #fef3c7; padding: 14px; }
+  .scene { flex: 1; background: #f8fafc; padding: 20px 16px; text-align: center; }
+  .scene .big { font-size: 4.4rem; }
+  .act { padding: 12px; background: #fff; border-top: 1px solid #e5e7eb; display: grid; gap: 8px; }
+  .act.two { grid-template-columns: 1fr 1fr; }
+  .act button { border: 0; border-radius: 16px; padding: 14px 8px; font-weight: 800; font-size: 1.02rem; color: #fff; line-height: 1.25; }
+  .act .safe { background: #16a34a; } .act .scam { background: #dc2626; } .act .opt { background: #4f46e5; font-weight: 600; text-align: left; padding: 12px 14px; }
+  .reveal { padding: 12px 14px; background: #fff; border-top: 3px solid #e5e7eb; color: #111827; }
+  .reveal h3 { margin: 0 0 6px; }
+  .reveal ul { margin: 4px 0 10px; padding-left: 1.2em; } .reveal li { margin: 3px 0; }
+  .revealed .flag { background: #fee2e2; color: #991b1b; border-radius: 6px; padding: 0 3px; box-shadow: 0 0 0 2px #fca5a5; }
+  .rule4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0; }
+  .rule4 div { background: #fee2e2; color: #991b1b; border-radius: 12px; padding: 8px 2px; text-align: center; font-weight: 800; font-size: .9rem; }
+  .rule4 div b { display: block; font-size: 1.4rem; }
+  .badge { font-size: 5rem; }
+  /* ---------- โหมดเล่นทั้งห้อง (เปิดบนจอโปรเจกเตอร์) ---------- */
+  body.classmode .g-wrap { max-width: 1180px; }
+  .cm-grid { display: grid; grid-template-columns: minmax(300px, 420px) 1fr; gap: 22px; align-items: start; }
+  body.classmode .screen { min-height: 560px; }
+  body.classmode .msg, body.classmode .call .sub, body.classmode .post .body, body.classmode .scene p { font-size: 1.2rem; }
+  .cm-panel { background: rgba(255,255,255,.06); border: 2px solid rgba(255,255,255,.15); border-radius: 26px; padding: 18px; color: #fff; }
+  .cm-panel h2 { font-size: 1.7rem; }
+  .cm-q { font-size: 1.4rem; line-height: 1.5; margin-bottom: 14px; }
+  .cm-votes { display: grid; gap: 14px; }
+  .cm-votes.two { grid-template-columns: 1fr 1fr; }
+  .cm-vote { border: 0; border-radius: 22px; padding: 18px 10px; color: #fff; font-weight: 800; font-size: 1.5rem; line-height: 1.25; display: flex; flex-direction: column; align-items: center; gap: 6px; box-shadow: 0 6px 0 rgba(0,0,0,.3); }
+  .cm-vote .n { font-size: 3rem; font-family: var(--head); background: rgba(255,255,255,.2); border-radius: 16px; min-width: 90px; padding: 0 12px; }
+  .cm-vote small { font-weight: 400; font-size: .9rem; opacity: .85; }
+  .cm-vote.safe { background: #16a34a; } .cm-vote.scam { background: #dc2626; } .cm-vote.opt { background: #4f46e5; font-size: 1.15rem; }
+  .cm-vote.win { outline: 6px solid #fde047; }
+  .cm-tools { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+  .cm-tools .g-btn { flex: 1; }
+  .cm-panel .reveal { border-radius: 18px; font-size: 1.15rem; margin-top: 14px; }
+  .cm-timer { font-family: var(--head); font-size: 2rem; font-weight: 700; color: #fde047; }
+  @media (max-width: 820px) { .cm-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main class="g-wrap" id="app"></main>
+<script src="g.js"></script>
+<script>
+(function () {
+  const { $, $$, esc, shuffle, pick, sfx } = G;
+  G.frame({ unit: 'u5', title: '📱 จับโกหกให้ได้!', color: '#4338ca' });
+  const app = $('#app');
+
+  // ข้อความในเกมเป็นตัวอย่างสมมติ อ้างอิงรูปแบบกลโกงจากประกาศเตือนภัยของตำรวจไซเบอร์ / กระทรวงดีอี / ศูนย์ AOC 1441 ปี 2569
+  // kind: judge (ปลอดภัย/หลอกลวง) · choose (เลือกวิธีรับมือ) · post (ภารกิจไปรษณีย์)
+  const CARDS = [
+    { kind: 'judge', scam: true, app: 'sms', from: '08x-xxx-4521', av: '⚡', noti: 'ค่าไฟค้างชำระ จะถูกตัดไฟภายใน 24 ชม.',
+      body: 'แจ้งเตือน: ค่าไฟฟ้าของท่านค้างชำระ 1,250 บาท <span class="flag">จะถูกตัดไฟภายใน 24 ชม.</span> ชำระด่วนที่ <span class="flag lnk">http://elec-bill-th.xyz</span>',
+      flags: ['ส่งมาจาก<b>เบอร์มือถือธรรมดา</b> ไม่ใช่ชื่อหน่วยงาน', '<b>ขู่ให้รีบ</b> ว่าจะตัดไฟภายใน 24 ชม.', '<b>แนบลิงก์แปลก ๆ</b> หน่วยงานรัฐและธนาคารไม่มีนโยบายส่งลิงก์ทาง SMS'], tip: 'ถ้าสงสัย ให้โทรถามหน่วยงานผ่านเบอร์ทางการเอง' },
+    { kind: 'judge', scam: true, app: 'sms', from: 'TH-Parcel', av: '📦', noti: 'พัสดุของคุณตกค้าง ที่อยู่ไม่ครบ',
+      body: 'พัสดุของคุณ<span class="flag">ตกค้างที่คลัง เพราะที่อยู่ไม่ครบ</span> กรุณาอัปเดตข้อมูลภายในวันนี้ <span class="flag lnk">http://th-parcel-track.cc/update</span>',
+      flags: ['เราไม่ได้สั่งของ แต่มีข้อความเรื่องพัสดุมา', 'มีลิงก์ให้กรอกข้อมูล — กดแล้วอาจโดน<b>หลอกติดตั้งแอปดูดเงิน</b>', 'เร่งให้ทำ "ภายในวันนี้"'], tip: 'เช็กสถานะพัสดุจากแอปหรือเว็บไซต์ทางการของบริษัทขนส่งเท่านั้น' },
+    { kind: 'judge', scam: true, app: 'line', from: 'เจ้าหน้าที่รัฐ (ไม่ใช่บัญชีทางการ)', av: '🏛️', noti: 'ยินดีด้วย! คุณได้รับเงินช่วยเหลือ 10,000 บาท',
+      body: 'ยินดีด้วย 🎉 คุณได้รับสิทธิ์<span class="flag">เงินช่วยเหลือ 10,000 บาท</span> กรุณา<span class="flag">แอดไลน์เจ้าหน้าที่</span> และส่ง<span class="flag">รูปบัตรประชาชน</span>เพื่อยืนยันตัวตน',
+      flags: ['<b>ได้เงินฟรี</b> โดยไม่ได้ลงทะเบียนอะไรไว้', 'ให้<b>แอดไลน์ส่วนตัว</b> ไม่ใช่ช่องทางทางการ', 'ขอ<b>ข้อมูลส่วนตัว</b> เช่น รูปบัตรประชาชน'], tip: 'มิจฉาชีพมักอ้างโครงการรัฐที่กำลังเป็นข่าว ให้ตรวจสอบจากเว็บไซต์ทางการ' },
+    { kind: 'judge', scam: true, app: 'call', from: '“ร.ต.อ.สมศักดิ์” (วิดีโอคอลผ่านไลน์)', av: '👮', noti: 'สายเรียกเข้า: วิดีโอคอล',
+      body: '"บัญชีของคุณ<span class="flag">พัวพันคดีฟอกเงิน</span> ต้อง<span class="flag">โอนเงินมาให้ตรวจสอบภายใน 30 นาที</span> และ<span class="flag">ห้ามบอกใคร</span> ไม่อย่างนั้นจะออกหมายจับ"',
+      flags: ['ตำรวจจริง<b>ไม่วิดีโอคอลผ่านไลน์</b>เพื่อแจ้งคดี', '<b>ไม่มีการให้โอนเงินเพื่อตรวจสอบ</b>', 'สั่ง<b>ห้ามบอกใคร</b> และขู่ให้กลัว'], tip: 'วางสายทันที แล้วปรึกษาผู้ใหญ่ หรือโทรสายด่วน 1441' },
+    { kind: 'judge', scam: true, app: 'fb', from: 'งานดีรายได้สูง · ได้รับการสนับสนุน', av: '💼', noti: 'งานออนไลน์ กดไลก์ได้เงินวันละ 3,000!',
+      body: 'รับสมัครด่วน! งานทำที่บ้าน แค่<span class="flag">กดไลก์ รีวิวสินค้า รายได้วันละ 1,500 – 3,000 บาท</span> เพียง<span class="flag">โอนค่าสมัครก่อน 299 บาท</span> ทำภารกิจ สะสมเครดิต', img: '💰📱',
+      flags: ['<b>งานง่ายแต่ได้เงินมากผิดปกติ</b>', 'ต้อง<b>จ่ายเงินก่อน</b>ถึงจะได้ทำงาน', 'ให้ "ทำภารกิจ" แล้วโอนเงินเพิ่มเรื่อย ๆ'], tip: 'งานจริงไม่เรียกเก็บเงินค่าสมัครหรือค่าภารกิจ' },
+    { kind: 'judge', scam: true, app: 'line', from: 'มายด์ (เบอร์ใหม่)', av: '👧', noti: 'เราเองนะ ยืมเงิน 2,000 ด่วนมาก',
+      body: 'เราเองนะ มายด์ <span class="flag">โทรศัพท์หาย นี่ไลน์ใหม่</span> ขอยืม 2,000 <span class="flag">ด่วนมาก</span> โอนเข้าบัญชีนี้ก่อน <span class="flag">ชื่อบัญชีไม่ใช่ชื่อเรานะ</span> เดี๋ยวคืนพรุ่งนี้ 🙏',
+      flags: ['บอกว่า<b>เปลี่ยนเบอร์/ไลน์ใหม่</b>', '<b>ชื่อบัญชีไม่ตรง</b>กับชื่อเพื่อน', 'เร่งว่า<b>ด่วนมาก</b> — ปัจจุบันมิจฉาชีพใช้ AI ปลอมเสียงและหน้าได้ด้วย'], tip: 'โทรหาเพื่อนที่เบอร์เดิม หรือถามเรื่องที่รู้กันแค่สองคนก่อน' },
+    { kind: 'judge', scam: true, app: 'fb', from: 'Crypto Profit Thailand · ได้รับการสนับสนุน', av: '📈', noti: 'ลงทุนคริปโต กำไร 30% ทุกสัปดาห์',
+      body: '<span class="flag">กำไร 30% ทุกสัปดาห์ การันตีไม่ขาดทุน!</span> <span class="flag">รับรองโดยหน่วยงานรัฐ</span> ลงทุนขั้นต่ำ 1,000 บาท ทักแชตเลย', img: '🪙📈',
+      flags: ['<b>กำไรสูงเกินจริง</b> และ<b>การันตีไม่ขาดทุน</b> (การลงทุนจริงมีความเสี่ยงเสมอ)', 'อ้างว่า<b>หน่วยงานน่าเชื่อถือรับรอง</b>', 'หลอกลงทุนเป็นกลโกงที่สร้างความเสียหายสูงที่สุด'], tip: 'ไม่รีบเชื่อ ไม่รีบโอน ปรึกษาผู้ปกครองก่อนเสมอ' },
+    { kind: 'judge', scam: true, app: 'fb', from: 'Phone Shop Official ⭐ (เพิ่งสร้างเพจ)', av: '📱', noti: 'มือถือรุ่นใหม่ ลด 80% วันนี้วันเดียว!',
+      body: 'มือถือรุ่นใหม่ล่าสุด <span class="flag">ลด 80% เหลือ 5,990 บาท</span> วันนี้วันเดียว! <span class="flag">โอนก่อนเท่านั้น ไม่มีเก็บเงินปลายทาง</span>', img: '📱💸',
+      flags: ['<b>ราคาถูกผิดปกติ</b>', '<b>ให้โอนก่อนเท่านั้น</b> ไม่ยอมเก็บเงินปลายทาง', 'เพจ<b>เพิ่งสร้างใหม่</b> ไม่มีประวัติ'], tip: 'ร้านค้าปลอมในโซเชียลเป็นกลโกงที่พบบ่อยมาก ซื้อจากร้านที่ตรวจสอบได้' },
+    { kind: 'judge', scam: true, app: 'scene', from: 'ตู้จ่ายค่าจอดรถ', av: '🅿️', noti: 'สแกน QR จ่ายค่าจอดรถ',
+      body: 'ป้ายจ่ายค่าจอดรถมี<span class="flag">สติกเกอร์ QR ติดทับของเดิม</span> สแกนแล้วขึ้นหน้าเว็บให้<span class="flag">กรอกรหัสผ่านธนาคาร</span>', big: '🅿️🔳',
+      flags: ['<b>QR ปลอมติดทับ</b> ของจริง (เรียกว่า Quishing)', 'หน้าเว็บ<b>ขอรหัสผ่านธนาคาร</b> ซึ่งไม่ควรมีใครขอ'], tip: 'สังเกต QR ที่เป็นสติกเกอร์แปะทับ และอย่ากรอกรหัสผ่านในเว็บที่สแกนมา' },
+    { kind: 'judge', scam: true, app: 'line', from: 'Alex 💕 (เพื่อนต่างชาติจากโซเชียล)', av: '🧑‍✈️', noti: 'ที่รัก ช่วยจ่ายค่าภาษีของขวัญหน่อย',
+      body: 'คุยกันหวาน ๆ ทุกวันมา 2 สัปดาห์ แต่<span class="flag">ไม่เคยยอมวิดีโอคอล</span> วันนี้บอกว่าส่งของขวัญมาให้ แต่<span class="flag">ติดศุลกากร ขอให้ช่วยโอนค่าภาษี 5,000 บาท</span> 🎁',
+      flags: ['<b>สนิทเร็วมาก</b> ทั้งที่ไม่เคยเจอตัวจริง', '<b>ไม่ยอมวิดีโอคอล</b> (มักใช้รูปปลอมหรือรูปจาก AI)', 'สุดท้าย<b>ขอเงิน</b> — เรียกว่า Romance Scam หลอกให้รักแล้วหลอกให้โอน'], tip: 'คนที่รู้จักแค่ในโซเชียล ถ้าขอเงินเมื่อไร ให้สงสัยไว้ก่อน' },
+    { kind: 'judge', scam: true, app: 'line', from: 'เพื่อนในเกม “ProGamer99”', av: '🎮', noti: 'เราเติมเพชรให้ฟรี ขอรหัส OTP หน่อย',
+      body: 'เดี๋ยวเราเติมเพชรให้ฟรี 1,000 เม็ด! แค่<span class="flag">ส่งรหัส OTP 6 หลักที่เพิ่งเข้ามือถือ</span>มาให้หน่อย รีบนะ รหัสจะหมดอายุ',
+      flags: ['<b>รหัส OTP ห้ามบอกใครเด็ดขาด</b> แม้แต่คนรู้จัก', 'ล่อด้วย<b>ของฟรี</b>', 'ถ้าให้ OTP ไป บัญชีเกม/บัญชีโซเชียลอาจถูกยึด'], tip: 'OTP ใช้ยืนยันว่าเป็นเราจริง บอกใครไปเท่ากับให้กุญแจบ้าน' },
+    { kind: 'judge', scam: true, app: 'sms', from: 'ทนายช่วยเหยื่อ', av: '⚖️', noti: 'เคยโดนโกง? เราตามเงินคืนให้ได้ 100%',
+      body: 'เคยถูกมิจฉาชีพหลอกใช่ไหม? ทีมทนายของเรา<span class="flag">ตามเงินคืนได้ 100%</span> เพียง<span class="flag">จ่ายค่าดำเนินการก่อน</span> แอดไลน์ด่วน',
+      flags: ['เป็นกลโกง <b>"หลอกซ้ำ"</b> คนที่เคยถูกโกงแล้ว (ตำรวจไซเบอร์เตือนในปี 2569)', '<b>รับประกัน 100%</b> เป็นไปไม่ได้', 'ให้<b>จ่ายเงินก่อน</b>'], tip: 'การติดตามเงินคืนต้องแจ้งความกับตำรวจ ไม่มีค่าใช้จ่าย' },
+    { kind: 'judge', scam: true, app: 'sms', from: '08x-xxx-7788', av: '🏞️', noti: 'ติดตั้งแอปอัปเดตข้อมูลที่ดิน',
+      body: 'ทางการขอให้<span class="flag">ติดตั้งแอปพลิเคชัน (ไฟล์ .apk)</span> จากลิงก์นี้ <span class="flag lnk">http://land-update.app/install.apk</span> เพื่ออัปเดตข้อมูลที่ดินของท่าน',
+      flags: ['ให้<b>ติดตั้งแอปนอก App Store/Play Store</b>', 'แอปปลอมแบบนี้<b>ควบคุมมือถือและดูดเงินได้</b>', 'ส่งจากเบอร์มือถือธรรมดา'], tip: 'ติดตั้งแอปจากร้านค้าแอปทางการเท่านั้น' },
+    { kind: 'judge', scam: false, app: 'line', from: 'แม่ ❤️', av: '👩', noti: 'แม่รอหน้าโรงเรียนนะลูก',
+      body: 'ลูก แม่รออยู่หน้าโรงเรียนนะ เลิกเรียนแล้วออกมาเลย วันนี้ซื้อขนมไว้ให้ด้วย 😊',
+      flags: ['มาจาก<b>รายชื่อที่เรารู้จักจริง</b>', '<b>ไม่มีลิงก์ ไม่ขอเงิน ไม่ขอข้อมูลส่วนตัว</b>', 'เป็นเรื่องปกติในชีวิตประจำวัน'], tip: 'ข้อความนี้ปลอดภัย แต่ถ้าวันไหน "แม่" ขอเงินผ่านไลน์ใหม่ ให้โทรถามแม่ก่อนเสมอ' },
+    { kind: 'judge', scam: false, app: 'line', from: 'กลุ่ม ม.2/3 ห้องเรา', av: '👩‍🏫', noti: 'ครู: พรุ่งนี้ส่งใบงานหน่วยที่ 5 นะคะ',
+      body: 'ครูประจำวิชา: นักเรียน ม.2/3 พรุ่งนี้ส่งใบงานหน่วยที่ 5 นะคะ ดูรายละเอียดได้ในเว็บรายวิชาที่ครูให้ไว้ในห้องเรียน 📚',
+      flags: ['มาจาก<b>กลุ่มห้องเรียนที่เราอยู่จริง</b>', 'เป็นเรื่องการเรียนตามปกติ', '<b>ไม่ขอเงิน ไม่ขอรหัส ไม่เร่งรีบผิดปกติ</b>'], tip: 'ข้อความนี้ปลอดภัย' },
+    { kind: 'judge', scam: false, app: 'sms', from: 'MyBank', av: '🏦', noti: 'มีเงินเข้าบัญชี 500.00 บาท',
+      body: 'บัญชี xxx-x-x1234-x มีเงินเข้า 500.00 บาท (ค่าขนมจากคุณยาย) ยอดคงเหลือ 1,820.00 บาท',
+      flags: ['เป็น<b>ข้อความแจ้งเตือนยอดเงิน</b> ที่เราสมัครไว้', '<b>ไม่มีลิงก์</b> ไม่ขอให้กดหรือกรอกอะไร', 'ชื่อผู้ส่งเป็นชื่อธนาคาร ไม่ใช่เบอร์มือถือ'], tip: 'ปลอดภัย และถ้าอยากชัวร์ ให้ตรวจยอดในแอปธนาคารของเราเอง' },
+    { kind: 'choose', app: 'sms', from: '08x-xxx-4521', av: '⚡', noti: 'เผลอกดลิงก์ค่าไฟไปแล้ว!',
+      body: 'เผลอกดลิงก์ในข้อความ "ค่าไฟค้างชำระ" ไปแล้ว หน้าจอเด้งขึ้นมาว่า <span class="flag">"กรุณาติดตั้งแอปเพื่อชำระเงิน"</span> ควรทำอย่างไร?',
+      opts: ['ไม่ติดตั้ง ปิดหน้านั้นทันที แล้วโทรถามหน่วยงานผ่านเบอร์ทางการ', 'ติดตั้งแอปตามที่บอก จะได้จ่ายค่าไฟ', 'ส่งลิงก์ต่อให้เพื่อนช่วยกดดู'],
+      flags: ['<b>อย่าติดตั้งแอป</b>จากลิงก์ เพราะแอปปลอมควบคุมเครื่องได้', 'ปิดหน้าเว็บ และติดต่อหน่วยงานด้วยเบอร์ทางการเอง'], tip: 'ถ้าเผลอติดตั้งไปแล้ว ให้ปิดอินเทอร์เน็ตทันทีและบอกผู้ปกครอง' },
+    { kind: 'choose', app: 'scene', from: 'เกิดเหตุแล้ว!', av: '😱', noti: 'โอนเงินให้มิจฉาชีพไปแล้ว!', big: '💸😱',
+      body: 'พี่สาวเพิ่งรู้ตัวว่า<span class="flag">โอนเงินให้มิจฉาชีพไปแล้ว</span> ควรทำอย่างไรเร็วที่สุด?',
+      opts: ['รีบโทรสายด่วน 1441 หรือธนาคารเพื่อระงับบัญชีปลายทาง แล้วแจ้งความออนไลน์', 'รอดูไปก่อน 1 สัปดาห์ เผื่อเขาคืนเงิน', 'หาคนรับจ้างตามเงินคืนในโซเชียล'],
+      flags: ['ยิ่ง<b>แจ้งเร็ว</b> ยิ่งมีโอกาสระงับเงินได้ทัน', '<b>สายด่วน 1441</b> คือศูนย์ปฏิบัติการแก้ไขปัญหาออนไลน์ (AOC)', 'ระวังพวกอ้าง "ตามเงินคืนได้" ซึ่งเป็นมิจฉาชีพหลอกซ้ำ'], tip: 'จำไว้: 1441' },
+    { kind: 'post', app: 'scene', from: 'ภารกิจไปรษณีย์', av: '📮', noti: 'ภารกิจ: ส่งใบสมัครเรียนต่อ', big: '📄⚡',
+      body: 'ต้องส่งเอกสารสมัครเรียนต่อให้ถึงมือผู้รับ<b>เร็วที่สุด</b> ควรเลือกบริการไหน?',
+      opts: ['ไปรษณีย์ด่วนพิเศษ (EMS)', 'ไปรษณีย์แบบลงทะเบียน', 'แบบเก็บเงินปลายทาง'],
+      flags: ['EMS เป็นบริการที่<b>เร็วที่สุด</b> ถ้าถึงช้ากว่ามาตรฐาน ไปรษณีย์คืนค่าบริการ'], tip: '' },
+    { kind: 'post', app: 'scene', from: 'ภารกิจไปรษณีย์', av: '📮', noti: 'ภารกิจ: แม่ค้าออนไลน์ส่งเสื้อ', big: '👕💰',
+      body: 'แม่ค้าออนไลน์จะส่งเสื้อให้ลูกค้า โดยลูกค้า<b>จ่ายเงินตอนได้รับของ</b> ควรเลือกบริการไหน?',
+      opts: ['แบบเก็บเงินปลายทาง', 'ไปรษณีย์ด่วนพิเศษ (EMS) แบบธรรมดา', 'ส่งจดหมายติดแสตมป์'],
+      flags: ['เก็บเงินปลายทาง<b>นิยมใช้ระหว่างแม่ค้ากับลูกค้า</b>', 'ผู้รับต้องไปชำระเงินที่ไปรษณีย์<b>ภายใน 7 วัน</b> ไม่อย่างนั้นของจะถูกส่งกลับ'], tip: '' },
+    { kind: 'post', app: 'scene', from: 'ภารกิจไปรษณีย์', av: '📮', noti: 'ภารกิจ: ส่งหนังสือให้ญาติ', big: '📚📦',
+      body: 'ส่งกล่องหนังสือหนัก 3 กิโลกรัมให้ญาติต่างจังหวัด <b>ไม่รีบ</b> แต่อยากให้ติดตามสถานะได้และปลอดภัย ควรเลือกบริการไหน?',
+      opts: ['แบบลงทะเบียน (รับน้ำหนักไม่เกิน 20 กิโลกรัม)', 'แบบเก็บเงินปลายทาง', 'ฝากคนแปลกหน้าในโซเชียลไปส่ง'],
+      flags: ['แบบลงทะเบียนใช้ส่งหีบห่อ สิ่งของในประเทศ <b>น้ำหนักไม่เกิน 20 กิโลกรัม</b>'], tip: '' },
+  ];
+  const ROUND = 10;
+  let deck, i, score, right, review, streak;
+
+  function intro() {
+    G.hud('');
+    const b = G.best('u5');
+    app.innerHTML = `<div class="g-card g-center"><div class="g-hero">📱🕵️</div><h1>มือถือของฉัน จับโกหกให้ได้!</h1>
+      <p>มือถือของคุณกำลังมีข้อความเด้งเข้ามา บางอันเป็นของจริง บางอันเป็น<b>มิจฉาชีพ</b>ที่ใช้มุกจริงจากข่าวปี 2569</p>
+      <ol class="g-how"><li>แตะแจ้งเตือนเพื่อเปิดอ่าน</li><li>ตัดสินว่า <b>🛡️ ปลอดภัย</b> หรือ <b>🚩 หลอกลวง</b> (บางข้อให้เลือกวิธีรับมือ)</li><li>ดู <b>จุดสังเกต</b> ที่ไฮไลต์สีแดง เพื่อใช้จับโกหกในชีวิตจริง</li></ol>
+      <div class="rule4"><div><b>🔗</b>ไม่กดลิงก์</div><div><b>🤔</b>ไม่เชื่อ</div><div><b>⏳</b>ไม่รีบ</div><div><b>💸</b>ไม่โอน</div></div>
+      <div class="g-row"><button class="g-btn big" id="go" style="background:#4338ca">📲 เล่นคนเดียว</button><button class="g-btn big" id="cls" style="background:#0f766e">📺 โหมดเล่นทั้งห้อง</button></div>
+      <p class="small" style="color:#6b7280;margin-top:8px">📺 โหมดเล่นทั้งห้อง: ครูเปิดบนจอโปรเจกเตอร์ นักเรียนยกมือโหวต ครูกดนับ แล้วเฉลยพร้อมกัน</p>
+      ${b.best ? `<div class="g-best">🏆 สถิติสูงสุด ${b.best} คะแนน</div>` : ''}</div>`;
+    $('#go').onclick = () => { sfx.pop(); start(); };
+    $('#cls').onclick = () => { sfx.pop(); classStart(); };
+  }
+
+  // ---------- โหมดเล่นทั้งห้อง ----------
+  let cdeck, ci, cright;
+  function classStart() {
+    document.body.classList.add('classmode');
+    const judge = shuffle(CARDS.filter(c => c.kind === 'judge'));
+    cdeck = shuffle([...judge.filter(c => c.scam).slice(0, 7), ...judge.filter(c => !c.scam).slice(0, 2), ...pick(CARDS.filter(c => c.kind === 'choose'), 1), ...pick(CARDS.filter(c => c.kind === 'post'), 2)]);
+    ci = 0; cright = 0; classNext();
+  }
+  function classNext() {
+    if (ci >= cdeck.length) return classEnd();
+    const c = cdeck[ci];
+    G.hud(`<span>📺 ข้อ ${ci + 1}/${cdeck.length}</span><span>✅ ${cright}</span>`);
+    const opts = c.kind === 'judge' ? [['safe', '🛡️ ปลอดภัย', 'safe'], ['scam', '🚩 หลอกลวง', 'scam']] : c.opts.map((o, k) => [String(k), o, 'opt']);
+    const order = c.kind === 'judge' ? opts : shuffle(opts);
+    app.innerHTML = `<div class="cm-grid">
+      <div class="phone"><div class="screen"><div class="notch"></div><div class="status"><span>${clock()}</span><span>📶 🔋</span></div><div class="app">${view(c)}</div></div></div>
+      <div class="cm-panel"><h2>🙋 ทั้งห้องคิดว่าอย่างไร?</h2>
+        <div class="cm-q">${c.kind === 'judge' ? 'ข้อความนี้ <b>ปลอดภัย</b> หรือ <b>หลอกลวง</b>? ยกมือโหวต!' : 'ควรเลือกข้อไหน? ยกมือโหวต!'}</div>
+        <div class="cm-timer" id="ct"></div>
+        <div class="cm-votes ${order.length === 2 ? 'two' : ''}">${order.map(([k, t, cl]) => `<button class="cm-vote ${cl}" data-k="${k}"><span>${esc(t)}</span><span class="n">0</span><small>แตะเพื่อนับมือ +1</small></button>`).join('')}</div>
+        <div class="cm-tools"><button class="g-btn ghost" id="t30">⏱ จับเวลา 30 วิ</button><button class="g-btn" id="rev" style="background:#f59e0b">🔍 เฉลย!</button></div>
+        <div id="crev"></div></div></div>`;
+    const votes = {};
+    $$('.cm-vote').forEach(b => b.onclick = () => { if (b.disabled) return; votes[b.dataset.k] = (votes[b.dataset.k] || 0) + 1; $('.n', b).textContent = votes[b.dataset.k]; sfx.tap(); G.popEl($('.n', b)); });
+    let tm; $('#t30').onclick = () => { clearInterval(tm); let t = 30; $('#ct').textContent = '⏱ ' + t; tm = setInterval(() => { t--; $('#ct').textContent = t > 0 ? '⏱ ' + t : '⏰ หมดเวลา! ครูกดเฉลยได้เลย'; if (t <= 0) { clearInterval(tm); sfx.bad(); } }, 1000); };
+    $('#rev').onclick = () => {
+      clearInterval(tm); $('#ct').textContent = '';
+      const correct = c.kind === 'judge' ? (c.scam ? 'scam' : 'safe') : '0';
+      const counted = Object.values(votes).reduce((a, b) => a + b, 0);
+      const top = Object.keys(votes).sort((a, b) => votes[b] - votes[a])[0];
+      const classOk = counted ? top === correct : null;
+      if (classOk) cright++;
+      $$('.cm-vote').forEach(b => { b.disabled = true; if (b.dataset.k === correct) b.classList.add('win'); else b.style.opacity = '.45'; });
+      $('.screen').classList.add('revealed');
+      classOk === false ? sfx.bad() : (sfx.win(), G.confetti(classOk ? 25 : 10));
+      const head = c.kind === 'judge' ? (c.scam ? '🚩 นี่คือมิจฉาชีพ!' : '🛡️ ข้อความนี้ปลอดภัย') : '✅ คำตอบ: ' + esc(c.opts[0]);
+      $('#crev').innerHTML = `<div class="reveal"><h3>${head}</h3>${counted ? `<p>${classOk ? '🎉 เสียงส่วนใหญ่ของห้องตอบถูก!' : '😮 เสียงส่วนใหญ่ของห้องยังพลาด มาดูจุดสังเกตกัน'}</p>` : ''}
+        <b>${c.kind === 'post' ? '📮 เหตุผล' : c.scam === false ? '✅ ดูจากอะไร' : '🔎 จุดสังเกต'}</b><ul>${c.flags.map(f => `<li>${f}</li>`).join('')}</ul>${c.tip ? `<p>💡 ${esc(c.tip)}</p>` : ''}
+        <button class="g-btn" id="cnx" style="width:100%;background:#4338ca">${ci + 1 < cdeck.length ? 'ข้อต่อไป ›' : 'สรุปผลทั้งห้อง ›'}</button></div>`;
+      G.hud(`<span>📺 ข้อ ${ci + 1}/${cdeck.length}</span><span>✅ ${cright}</span>`);
+      $('#cnx').onclick = () => { sfx.tap(); ci++; classNext(); };
+    };
+  }
+  function classEnd() {
+    sfx.win(); G.confetti(40);
+    app.innerHTML = `<div class="g-card g-center g-pop"><div class="g-hero">📺🛡️🎉</div><h1>ห้องเราจับโกหกได้ ${cright}/${cdeck.length} ข้อ!</h1>
+      <div class="rule4"><div><b>🔗</b>ไม่กดลิงก์</div><div><b>🤔</b>ไม่เชื่อ</div><div><b>⏳</b>ไม่รีบ</div><div><b>💸</b>ไม่โอน</div></div>
+      <p>📞 ถ้าถูกหลอก รีบโทร <b>สายด่วน 1441</b> หรือธนาคาร แล้วบอกผู้ปกครอง</p>
+      <div class="g-row"><button class="g-btn big" id="ca" style="background:#0f766e">🔄 เล่นทั้งห้องอีกรอบ</button><button class="g-btn ghost" id="cb">🏠 กลับหน้าแรกของเกม</button></div></div>`;
+    $('#ca').onclick = () => { sfx.pop(); classStart(); };
+    $('#cb').onclick = () => { document.body.classList.remove('classmode'); intro(); };
+  }
+
+  function start() {
+    document.body.classList.remove('classmode');
+    const scams = CARDS.filter(c => c.kind === 'judge' && c.scam), safe = CARDS.filter(c => c.kind === 'judge' && !c.scam);
+    deck = shuffle([...pick(scams, 5), ...pick(safe, 2), ...pick(CARDS.filter(c => c.kind === 'choose'), 1), ...pick(CARDS.filter(c => c.kind === 'post'), 2)]);
+    i = 0; score = 0; right = 0; review = []; streak = 0; next();
+  }
+  const clock = () => { const d = new Date(); return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  const HEAD = { sms: ['#0ea5e9', '💬 ข้อความ'], line: ['#06c755', '💚 แชต'], call: ['#1e3a8a', '📹 วิดีโอคอล'], fb: ['#1877f2', '📘 ฟีดโซเชียล'], scene: ['#475569', '📍 สถานการณ์'] };
+  function hud() { G.hud(`<span>⭐ ${score}</span><span>${Math.min(i + 1, ROUND)}/${ROUND}</span>`); }
+  function shell(inner) {
+    app.innerHTML = `<div class="shield">🛡️ ภูมิคุ้มกันมิจฉาชีพ <div class="g-bar"><i style="width:${i ? Math.round(right / i * 100) : 0}%"></i></div></div>
+      <div class="phone"><div class="screen"><div class="notch"></div><div class="status"><span>${clock()}</span><span>📶 🔋</span></div>${inner}</div></div>`;
+  }
+
+  function next() {
+    if (i >= deck.length) return end();
+    hud(); const c = deck[i];
+    shell(`<div class="home">${['📷', '🎵', '🗺️', '🎮', '📚', '☁️', '🧮', '⚙️'].map(e => `<div class="ic">${e}</div>`).join('')}</div>
+      <button class="noti" id="noti"><span class="ap">${c.av}</span><span style="flex:1;min-width:0"><b>${esc(c.from)} · ${HEAD[c.app][1]}</b><span>${esc(c.noti)}</span></span></button>
+      <div class="tapme">👆 แตะแจ้งเตือนเพื่อเปิด</div>`);
+    sfx.pop(); $('#noti').onclick = () => { sfx.tap(); open(c); };
+  }
+
+  function view(c) {
+    if (c.app === 'call') return `<div class="call"><div class="face">${c.av}</div><b style="font-size:1.2rem">${esc(c.from)}</b><small>กำลังวิดีโอคอล...</small><div class="sub">${c.body}</div></div>`;
+    if (c.app === 'fb') return `<div class="apphead" style="background:${HEAD.fb[0]}">📘 ฟีด</div><div class="chat" style="padding:0"><div class="post"><div class="ph"><span style="font-size:1.6rem">${c.av}</span><div>${esc(c.from)}<small>ได้รับการสนับสนุน · 🌐</small></div></div><div class="body">${c.body}</div>${c.img ? `<div class="img">${c.img}</div>` : ''}</div></div>`;
+    if (c.app === 'scene') return `<div class="apphead" style="background:${HEAD.scene[0]}"><div class="av">${c.av}</div><div>${esc(c.from)}<small>${esc(c.noti)}</small></div></div><div class="scene"><div class="big">${c.big || c.av}</div><p style="line-height:1.55">${c.body}</p></div>`;
+    return `<div class="apphead" style="background:${HEAD[c.app][0]}"><div class="av">${c.av}</div><div>${esc(c.from)}<small>${HEAD[c.app][1]}</small></div></div><div class="chat"><div class="msg">${c.body}<span class="t">${clock()}</span></div></div>`;
+  }
+
+  function open(c) {
+    const acts = c.kind === 'judge'
+      ? `<div class="act two"><button class="safe" data-a="safe">🛡️ ปลอดภัย</button><button class="scam" data-a="scam">🚩 หลอกลวง!</button></div>`
+      : `<div class="act">${shuffle(c.opts.map((o, k) => ({ o, k }))).map(x => `<button class="opt" data-a="${x.k}">${esc(x.o)}</button>`).join('')}</div>`;
+    shell(`<div class="app">${view(c)}<div id="act">${acts}</div></div>`);
+    $$('#act button').forEach(b => b.onclick = () => judge(c, b.dataset.a));
+  }
+
+  function judge(c, a) {
+    const ok = c.kind === 'judge' ? (a === 'scam') === c.scam : a === '0';
+    if (ok) { right++; streak++; const g = 100 + (streak >= 3 ? 50 : 0); score += g; sfx.good(); if (streak >= 3) G.toast(`🔥 จับถูก ${streak} ครั้งติด! +50`, 'good'); }
+    else { streak = 0; sfx.bad(); review.push(`${c.av} ${esc(c.noti)} → <b>${c.kind === 'judge' ? (c.scam ? 'หลอกลวง' : 'ปลอดภัย') : esc(c.opts[0])}</b>`); }
+    const head = c.kind === 'judge' ? (c.scam ? '🚩 นี่คือมิจฉาชีพ!' : '🛡️ ข้อความนี้ปลอดภัย') : '✅ คำตอบที่ถูกต้อง: ' + esc(c.opts[0]);
+    $('#act').innerHTML = `<div class="reveal"><h3>${ok ? '🎉 ถูกต้อง!' : '😮 พลาดไปนิด!'}</h3><p><b>${head}</b></p>
+      <b>${c.kind === 'post' ? '📮 เหตุผล' : c.scam === false ? '✅ ดูจากอะไร' : '🔎 จุดสังเกต'}</b><ul>${c.flags.map(f => `<li>${f}</li>`).join('')}</ul>
+      ${c.tip ? `<p>💡 ${esc(c.tip)}</p>` : ''}
+      <button class="g-btn" id="nx" style="width:100%;background:#4338ca">${i + 1 < deck.length ? 'ข้อความถัดไป ›' : 'ดูผลการจับโกหก ›'}</button></div>`;
+    $('.screen').classList.add('revealed'); G.popEl($('.reveal')); hud();
+    $('#nx').onclick = () => { sfx.tap(); i++; next(); };
+  }
+
+  function end() {
+    const stars = right >= 9 ? 3 : right >= 7 ? 2 : 1;
+    const title = stars === 3 ? 'นักสืบไซเบอร์ระดับเทพ!' : stars === 2 ? 'ภูมิคุ้มกันดีมาก!' : 'ต้องฝึกจับโกหกอีกนิด!';
+    G.end({ host: app, key: 'u5', emoji: stars === 3 ? '🕵️🛡️🏆' : '🛡️', title, score, scoreLabel: `จับถูก ${right}/${deck.length} ข้อ`, stars, review,
+      lines: ['<div class="rule4"><div><b>🔗</b>ไม่กดลิงก์</div><div><b>🤔</b>ไม่เชื่อ</div><div><b>⏳</b>ไม่รีบ</div><div><b>💸</b>ไม่โอน</div></div>', '📞 ถ้าถูกหลอก รีบโทร <b>สายด่วน 1441</b> หรือธนาคาร แล้วบอกผู้ปกครอง', '<span class="small">ข้อความในเกมเป็นตัวอย่างสมมติ อ้างอิงรูปแบบกลโกงจากประกาศเตือนภัยของตำรวจไซเบอร์และกระทรวงดีอี ปี 2569</span>'],
+      again: () => { sfx.pop(); start(); } });
+  }
+  intro();
+})();
+</script>
+</body>
+</html>

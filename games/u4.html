@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>สายพานนักประดิษฐ์</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&family=Prompt:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="g.css">
+<style>
+  body { background: #eef2ff; }
+  .phase { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .phase h2 { margin: 0; }
+  .theme { background: #fff; border-radius: 14px; padding: 8px 12px; font-weight: 700; border: 2px solid #c7d2fe; margin-bottom: 10px; text-align: center; }
+  .combo { font-weight: 800; color: #7c3aed; font-size: 1.2rem; min-width: 70px; text-align: right; }
+  .combo.hot { animation: g-pop .3s; color: #db2777; }
+  .belt { position: relative; height: 150px; border-radius: 18px; overflow: hidden; background: #334155; border: 4px solid #1e293b; }
+  .belt::before { content: ''; position: absolute; inset: auto 0 18px 0; height: 46px; background: repeating-linear-gradient(90deg, #475569 0 26px, #64748b 26px 52px); animation: roll .8s linear infinite; }
+  @keyframes roll { to { background-position: -52px 0; } }
+  .belt .zone { position: absolute; left: 0; top: 0; bottom: 0; width: 22%; background: linear-gradient(90deg, rgba(239,68,68,.35), transparent); }
+  .item { position: absolute; top: 14px; left: 100%; width: 128px; background: #fff; border-radius: 16px; padding: 6px 8px; text-align: center; box-shadow: 0 6px 14px rgba(0,0,0,.35); font-weight: 700; font-size: .95rem; line-height: 1.25; }
+  .item .e { font-size: 2.4rem; display: block; line-height: 1.1; }
+  .bins { display: grid; gap: 10px; margin-top: 12px; }
+  .bins.n2 { grid-template-columns: 1fr 1fr; } .bins.n3 { grid-template-columns: repeat(3, 1fr); } .bins.n4 { grid-template-columns: repeat(4, 1fr); }
+  .bin { border: 0; border-radius: 16px; padding: 12px 6px; font-weight: 800; color: #fff; box-shadow: 0 5px 0 rgba(0,0,0,.25); min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: .95rem; line-height: 1.2; }
+  .bin .e { font-size: 1.8rem; }
+  .bin:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  .order { display: flex; gap: 12px; align-items: center; background: #fff; border-radius: 18px; padding: 12px; border: 2px solid #c7d2fe; }
+  .order .e { font-size: 3.4rem; }
+  .tray { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+  .tool { background: #fff; border: 3px solid #e0e7ff; border-radius: 16px; padding: 8px 4px; font-weight: 600; font-size: .85rem; line-height: 1.2; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 86px; }
+  .tool .e { font-size: 2rem; }
+  .tool.sel { border-color: #7c3aed; background: #f5f3ff; transform: translateY(-3px); box-shadow: 0 6px 0 #c4b5fd; }
+  .bench { min-height: 64px; margin-top: 12px; border: 3px dashed #a5b4fc; border-radius: 16px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; padding: 8px; font-size: 1.8rem; background: #fff; }
+  .bench:empty::before { content: 'ลากหรือแตะของที่ต้องใช้ มาวางบนโต๊ะทำงาน'; font-size: .95rem; color: #6b7280; }
+  .timebar { height: 12px; border-radius: 99px; background: #e0e7ff; overflow: hidden; margin-top: 8px; } .timebar i { display: block; height: 100%; background: #7c3aed; transition: width .25s linear; }
+  @media (max-width: 520px) { .bins.n4 { grid-template-columns: 1fr 1fr; } .tray { grid-template-columns: repeat(3, 1fr); } .item { width: 112px; } }
+</style>
+</head>
+<body>
+<main class="g-wrap" id="app"></main>
+<script src="g.js"></script>
+<script>
+(function () {
+  const { $, $$, esc, shuffle, pick, sfx } = G;
+  G.frame({ unit: 'u4', title: '✂️ สายพานนักประดิษฐ์', color: '#6d28d9' });
+  const app = $('#app');
+
+  // ---------- ด่าน 1: คัดแยกบนสายพาน ----------
+  const THEMES = [
+    { t: '🗑️ คัดแยกขยะให้ลงถังที่ถูกต้อง', bins: [['y', '🟡', 'รีไซเคิล', '#ca8a04'], ['g', '🟢', 'ขยะเปียก', '#16a34a'], ['b', '🔵', 'ขยะทั่วไป', '#2563eb'], ['r', '🔴', 'ขยะอันตราย', '#dc2626']],
+      items: [['🧴', 'ขวดพลาสติกใส', 'y'], ['🥫', 'กระป๋องน้ำอัดลม', 'y'], ['📦', 'กล่องกระดาษลัง', 'y'], ['🍾', 'ขวดแก้ว', 'y'], ['🍌', 'เปลือกกล้วย', 'g'], ['🍚', 'เศษอาหาร', 'g'], ['🍂', 'ใบไม้แห้ง', 'g'], ['🥚', 'เปลือกไข่', 'g'], ['🍜', 'ซองบะหมี่กึ่งสำเร็จรูป', 'b'], ['🧻', 'กระดาษทิชชูใช้แล้ว', 'b'], ['🥡', 'กล่องโฟมเปื้อนอาหาร', 'b'], ['🔋', 'ถ่านไฟฉายหมดแล้ว', 'r'], ['💡', 'หลอดไฟเสีย', 'r'], ['💊', 'ยาหมดอายุ', 'r'], ['🧯', 'กระป๋องสเปรย์', 'r']],
+      tip: 'ถังเหลือง = รีไซเคิล · เขียว = ขยะเปียก/ย่อยสลายได้ · น้ำเงิน = ขยะทั่วไป · แดง = ขยะอันตราย' },
+    { t: '🧰 ชิ้นนี้เป็น "วัสดุ" หรือ "อุปกรณ์"', bins: [['m', '🪵', 'วัสดุ', '#b45309'], ['t', '✂️', 'อุปกรณ์', '#475569']],
+      items: [['🎋', 'ไม้ไผ่', 'm'], ['🍦', 'ไม้ไอศกรีม', 'm'], ['🥛', 'กล่องนม', 'm'], ['🧶', 'ไหมพรม', 'm'], ['🐚', 'เปลือกหอย', 'm'], ['🍃', 'ใบตอง', 'm'], ['🥥', 'กะลามะพร้าว', 'm'], ['📄', 'กระดาษสี', 'm'], ['✂️', 'กรรไกร', 't'], ['🔪', 'คัตเตอร์', 't'], ['🔫', 'ปืนกาว', 't'], ['📏', 'ไม้บรรทัด', 't'], ['🖌️', 'พู่กัน', 't'], ['🪛', 'ไขควง', 't']],
+      tip: 'วัสดุ = สิ่งที่นำมาทำเป็นชิ้นงาน · อุปกรณ์ = เครื่องมือที่ใช้ช่วยทำงาน' },
+    { t: '♻️ การกระทำนี้ตรงกับหลัก 3R ข้อใด', bins: [['d', '🔽', 'Reduce ลดการใช้', '#0891b2'], ['u', '🔁', 'Reuse ใช้ซ้ำ', '#16a34a'], ['c', '♻️', 'Recycle แปรรูปใหม่', '#7c3aed']],
+      items: [['👜', 'พกถุงผ้าไปซื้อของ', 'd'], ['📝', 'ใช้กระดาษทั้ง 2 หน้า', 'd'], ['🛒', 'ซื้อของเท่าที่จำเป็น', 'd'], ['🪴', 'นำขวดพลาสติกมาทำกระถางต้นไม้', 'u'], ['🏮', 'นำกล่องนมมาทำโคมไฟ', 'u'], ['🫙', 'ล้างขวดแยมไว้ใส่เครื่องดื่ม', 'u'], ['🥫', 'ส่งกระป๋องไปหลอมผลิตใหม่', 'c'], ['👕', 'บดขวดพลาสติกทำเป็นเส้นใยผ้า', 'c'], ['📰', 'ส่งกระดาษเก่าไปทำกระดาษใหม่', 'c']],
+      tip: 'Reduce = ลดการใช้ · Reuse = นำกลับมาใช้ซ้ำ/ดัดแปลง · Recycle = นำไปแปรรูปเป็นวัตถุดิบผลิตใหม่' },
+    { t: '🏫 วัสดุนี้หาได้ "ในโรงเรียน" หรือ "ในท้องถิ่น"', bins: [['s', '🏫', 'วัสดุในโรงเรียน', '#2563eb'], ['l', '🌴', 'วัสดุในท้องถิ่น', '#15803d']],
+      items: [['🧴', 'ขวดน้ำพลาสติก', 's'], ['🍦', 'ไม้ไอศกรีม', 's'], ['🥛', 'กล่องนม', 's'], ['🥄', 'ช้อนพลาสติก', 's'], ['📄', 'เศษกระดาษ', 's'], ['🎋', 'ไม้ไผ่', 'l'], ['🐚', 'เปลือกหอย', 'l'], ['🥥', 'กะลามะพร้าว', 'l'], ['🍃', 'ใบตอง', 'l'], ['🌾', 'หวาย', 'l']],
+      tip: 'วัสดุในโรงเรียน = เศษวัสดุเหลือใช้ในโรงเรียน · วัสดุในท้องถิ่น = วัสดุธรรมชาติในชุมชน' },
+  ];
+  // ---------- ด่าน 2: โต๊ะประดิษฐ์ ----------
+  const ALL = { milk: ['🥛', 'กล่องนม'], sc: ['✂️', 'กรรไกร'], glue: ['🧪', 'กาวลาเท็กซ์'], led: ['💡', 'หลอดไฟ LED'], hot: ['🔥', 'หลอดไฟร้อนจัด'], leaf: ['🍃', 'ใบตอง'], pin: ['📍', 'ไม้กลัด'], flower: ['🌼', 'ดอกไม้สด'], gun: ['🔫', 'ปืนกาว'], stick: ['🍦', 'ไม้ไอศกรีม'], paint: ['🎨', 'สีและพู่กัน'], shell: ['🐚', 'เปลือกหอย'], pot: ['🪴', 'กระถางดินเผา'], bottle: ['🧴', 'ขวดพลาสติก'], cutter: ['🔪', 'คัตเตอร์'], paper: ['📄', 'กระดาษสี'], clay: ['🟤', 'ดินน้ำมัน'], bamboo: ['🎋', 'ไม้ไผ่'], yarn: ['🧶', 'ไหมพรม'], coco: ['🥥', 'กะลามะพร้าว'] };
+  const PROJ = [
+    { e: '🏮', n: 'โคมไฟจากกล่องนม', need: ['milk', 'sc', 'glue', 'led'], no: { hot: 'หลอดไฟร้อนจัดอาจทำให้กระดาษไหม้ ควรใช้หลอด LED ที่ไม่ร้อนมาก' }, why: 'ตัดกล่องนมด้วยกรรไกร ติดกาวประกอบเป็นทรงกลม และใช้หลอด LED เพื่อความปลอดภัย' },
+    { e: '🪷', n: 'กระทงใบตอง', need: ['leaf', 'pin', 'flower', 'sc'], no: { gun: 'งานใบตองใช้ไม้กลัดยึด ไม่ใช้กาว' }, why: 'กระทงใบตองเป็นงานประดิษฐ์เอกลักษณ์ไทย ใช้ไม้กลัดยึดใบตอง และตกแต่งด้วยดอกไม้สด' },
+    { e: '🏺', n: 'แจกันไม้ไอศกรีม', need: ['stick', 'gun', 'paint'], no: {}, why: 'นำไม้ไอศกรีมมาติดด้วยปืนกาวเป็นทรงแจกัน แล้วระบายสีตกแต่ง' },
+    { e: '🌵', n: 'กระถางตกแต่งเปลือกหอย', need: ['pot', 'shell', 'gun'], no: {}, why: 'นำเปลือกหอยซึ่งเป็นวัสดุในท้องถิ่นมาติดตกแต่งกระถางด้วยปืนกาว' },
+    { e: '✏️', n: 'ที่ใส่ดินสอจากขวดพลาสติก', need: ['bottle', 'cutter', 'paper', 'glue'], no: {}, why: 'ตัดขวดพลาสติกด้วยคัตเตอร์อย่างระมัดระวัง แล้วติดกระดาษสีตกแต่ง เป็นการ Reuse' },
+  ];
+  const SORT_SEC = 50, BUILD_SEC = 30;
+
+  let score, hits, misses, review, combo, best, raf, running;
+
+  function intro() {
+    cancelAnimationFrame(raf); running = false; G.hud('');
+    const b = G.best('u4');
+    app.innerHTML = `<div class="g-card g-center"><div class="g-hero">🏭✂️♻️</div><h1>สายพานนักประดิษฐ์</h1>
+      <p>โรงงานนักประดิษฐ์เปิดแล้ว! ของจะไหลมาบนสายพาน คัดแยกให้ทัน แล้วไปประกอบชิ้นงานจริง</p>
+      <ol class="g-how"><li><b>ด่าน 1 สายพาน:</b> แตะถังหรือปุ่มให้ถูก ก่อนของไหลตกสายพาน ตอบถูกติดกันได้ <b>คอมโบ ×2 ×3 ×4!</b> แต่สายพานจะเร็วขึ้นเรื่อย ๆ</li>
+      <li><b>ด่าน 2 โต๊ะประดิษฐ์:</b> เลือกวัสดุและอุปกรณ์ที่ต้องใช้ทำชิ้นงานให้ครบและปลอดภัย ทำเร็วได้โบนัส</li></ol>
+      <button class="g-btn big" id="go" style="background:#6d28d9">▶️ เปิดสายพาน</button>
+      ${b.best ? `<div class="g-best">🏆 สถิติสูงสุด ${b.best} คะแนน</div>` : ''}</div>`;
+    $('#go').onclick = () => { sfx.pop(); score = 0; hits = 0; misses = 0; review = []; combo = 0; best = 0; sortPhase(); };
+  }
+  const hud = () => G.hud(`<span>⭐ ${score}</span>`);
+  const mult = () => Math.min(5, 1 + Math.floor(combo / 3));
+
+  function sortPhase() {
+    const themes = shuffle(THEMES);
+    let ti = 0, left = SORT_SEC, cur = null, x = 100, speed, lastT = 0, perTheme = 0;
+    app.innerHTML = `<div class="phase"><h2>🏭 ด่าน 1: สายพาน</h2><span class="combo" id="combo"></span></div>
+      <div class="theme" id="theme"></div><div class="belt" id="belt"><div class="zone"></div></div>
+      <div class="bins" id="bins"></div><div class="timebar"><i id="tb"></i></div><p class="g-center small" id="tip" style="color:#4b5563"></p>`;
+    const belt = $('#belt');
+    const setTheme = () => {
+      const T = themes[ti % themes.length]; perTheme = 0;
+      $('#theme').textContent = T.t; $('#tip').textContent = '💡 ' + T.tip;
+      $('#bins').className = 'bins n' + T.bins.length;
+      $('#bins').innerHTML = T.bins.map(b => `<button class="bin" data-b="${b[0]}" style="background:${b[3]}"><span class="e">${b[1]}</span>${b[2]}</button>`).join('');
+      $$('.bin').forEach(b => b.onclick = () => answer(b.dataset.b, b));
+      T.queue = shuffle(T.items);
+    };
+    const spawn = () => {
+      const T = themes[ti % themes.length];
+      if (!T.queue.length) T.queue = shuffle(T.items);
+      const [e, n, k] = T.queue.pop();
+      cur = { e, n, k, T }; x = 100;
+      const el = document.createElement('div'); el.className = 'item'; el.innerHTML = `<span class="e">${e}</span>${esc(n)}`;
+      belt.querySelectorAll('.item').forEach(i => i.remove()); belt.appendChild(el); cur.el = el;
+    };
+    const answer = (bk, btn) => {
+      if (!cur || !running) return;
+      const it = cur; cur = null;
+      if (bk === it.k) {
+        combo++; best = Math.max(best, combo); hits++; const m = mult(); score += 10 * m;
+        m > 1 ? sfx.combo(m) : sfx.good(); G.floatAt(btn, `+${10 * m}`, '#7c3aed');
+        it.el.style.transition = 'transform .25s, opacity .25s'; it.el.style.transform = 'translateY(140px) scale(.5)'; it.el.style.opacity = '0';
+      } else {
+        miss(it, btn, true);
+      }
+      combo > 2 ? ($('#combo').textContent = `🔥 คอมโบ ×${mult()}`, G.popEl($('#combo'))) : ($('#combo').textContent = '');
+      hud(); perTheme++;
+      setTimeout(() => { if (!running) return; if (perTheme >= 6) { ti++; setTheme(); } spawn(); }, 280);
+    };
+    const miss = (it, btn, wrong) => {
+      combo = 0; misses++; sfx.bad();
+      const right = it.T.bins.find(b => b[0] === it.k);
+      G.toast(`${wrong ? '❌' : '⏱ หลุดสายพาน!'} ${esc(it.n)} → ${right[1]} ${right[2]}`, 'bad', 1500);
+      if (btn) G.shake(btn);
+      if (review.length < 8) review.push(`${it.e} ${esc(it.n)} → <b>${right[2]}</b>`);
+      it.el.style.opacity = '.3';
+    };
+    const frame = t => {
+      if (!running) return;
+      const dt = lastT ? (t - lastT) / 1000 : 0; lastT = t;
+      left -= dt; $('#tb').style.width = Math.max(0, left / SORT_SEC * 100) + '%';
+      if (left <= 0) { running = false; G.toast('⏱ หมดเวลาด่าน 1!', 'info'); setTimeout(buildPhase, 900); return; }
+      speed = 16 + combo * 1.6 + (SORT_SEC - left) * .25; // %/วินาที
+      if (cur) {
+        x -= speed * dt; cur.el.style.left = x + '%';
+        if (x < -2) { const it = cur; cur = null; miss(it, null, false); hud(); setTimeout(() => { if (running) { perTheme++; if (perTheme >= 6) { ti++; setTheme(); } spawn(); } }, 300); }
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    setTheme(); spawn(); hud(); running = true; raf = requestAnimationFrame(frame);
+  }
+
+  function buildPhase() {
+    cancelAnimationFrame(raf); running = false;
+    const projs = pick(PROJ, 3); let pi = 0;
+    const one = () => {
+      const P = projs[pi];
+      const badKeys = Object.keys(P.no);
+      const extra = shuffle(Object.keys(ALL).filter(k => !P.need.includes(k) && !badKeys.includes(k))).slice(0, 11 - P.need.length - badKeys.length);
+      const tray = shuffle([...P.need, ...badKeys, ...extra]);
+      const sel = new Set(); let left = BUILD_SEC, tries = 0;
+      app.innerHTML = `<div class="phase"><h2>🛠️ ด่าน 2: โต๊ะประดิษฐ์ (${pi + 1}/3)</h2><span class="combo" id="tl"></span></div>
+        <div class="order"><div class="e">${P.e}</div><div><small>ใบสั่งงาน</small><h3 style="margin:0">${esc(P.n)}</h3><div class="small">เลือกวัสดุและอุปกรณ์ที่ต้องใช้ให้ครบ (${P.need.length} อย่าง) ไม่เอาของที่ไม่จำเป็นหรือไม่ปลอดภัย</div></div></div>
+        <div class="tray">${tray.map(k => `<button class="tool" draggable="true" data-k="${k}"><span class="e">${ALL[k][0]}</span>${ALL[k][1]}</button>`).join('')}</div>
+        <div class="bench" id="bench"></div>
+        <div class="g-row" style="margin-top:12px"><button class="g-btn big" id="build" style="background:#6d28d9">🔨 ประดิษฐ์!</button></div>
+        <div class="timebar"><i id="tb"></i></div>`;
+      const bench = $('#bench');
+      const paint = () => { bench.innerHTML = [...sel].map(k => `<span title="${ALL[k][1]}">${ALL[k][0]}</span>`).join(''); $$('.tool').forEach(t => t.classList.toggle('sel', sel.has(t.dataset.k))); };
+      const toggle = k => { sel.has(k) ? sel.delete(k) : sel.add(k); sfx.tap(); paint(); };
+      $$('.tool').forEach(t => { t.onclick = () => toggle(t.dataset.k); t.ondragstart = e => e.dataTransfer.setData('text', t.dataset.k); });
+      bench.ondragover = e => e.preventDefault(); bench.ondrop = e => { e.preventDefault(); const k = e.dataTransfer.getData('text'); if (k && !sel.has(k)) toggle(k); };
+      const timer = setInterval(() => { left -= .25; $('#tb').style.width = Math.max(0, left / BUILD_SEC * 100) + '%'; $('#tl').textContent = `⏱ ${Math.ceil(Math.max(0, left))}`; if (left <= 0) { clearInterval(timer); fail(true); } }, 250);
+      const fail = timeout => {
+        clearInterval(timer); sfx.bad();
+        review.push(`${P.e} ${esc(P.n)} ใช้: <b>${P.need.map(k => ALL[k][1]).join(', ')}</b>`);
+        G.modal(`<div class="g-center"><div class="g-hero">${timeout ? '⏰' : '😵'}</div><h3>${timeout ? 'หมดเวลา!' : 'ชิ้นงานพังเสียแล้ว'}</h3><p>${esc(P.n)} ต้องใช้: <b>${P.need.map(k => ALL[k][0] + ' ' + ALL[k][1]).join(', ')}</b></p><p class="small">${esc(P.why)}</p><button class="g-btn" data-n>ไปต่อ ›</button></div>`, m => { $('[data-n]', m).onclick = () => { G.closeModal(); next(); }; });
+      };
+      $('#build').onclick = () => {
+        const bad = [...sel].find(k => P.no[k]);
+        if (bad) { tries++; score = Math.max(0, score - 20); hud(); sfx.bad(); G.shake(bench); G.toast(`⚠️ ${ALL[bad][1]}: ${P.no[bad]}`, 'bad', 2600); return; }
+        const missing = P.need.filter(k => !sel.has(k)), extraSel = [...sel].filter(k => !P.need.includes(k));
+        if (!missing.length && !extraSel.length) {
+          clearInterval(timer);
+          const bonus = Math.round(left) * 3, gain = 100 + bonus - tries * 10;
+          score += gain; hits++; hud(); sfx.win(); G.confetti(18);
+          G.modal(`<div class="g-center"><div class="g-hero g-pop">${P.e}✨</div><h3>ประดิษฐ์ ${esc(P.n)} สำเร็จ!</h3><p class="g-bigscore" style="font-size:2rem">+${gain}</p><p class="small">${esc(P.why)}</p><button class="g-btn" data-n>${pi < 2 ? 'ใบสั่งงานต่อไป ›' : 'ดูผลรวม ›'}</button></div>`, m => { $('[data-n]', m).onclick = () => { G.closeModal(); next(); }; });
+        } else {
+          tries++; score = Math.max(0, score - 10); hud(); sfx.bad(); G.shake(bench);
+          G.toast(missing.length ? `ยังขาดของอีก ${missing.length} อย่าง` : `มีของที่ไม่จำเป็น ${extraSel.length} อย่าง เอาออกก่อน`, 'bad', 1800);
+          if (tries >= 3) fail(false);
+        }
+      };
+      const next = () => { pi++; pi < projs.length ? one() : end(); };
+      hud();
+    };
+    one();
+  }
+
+  function end() {
+    const stars = score >= 650 ? 3 : score >= 380 ? 2 : 1;
+    G.end({ host: app, key: 'u4', emoji: stars === 3 ? '🏆🛠️' : '🛠️', title: stars === 3 ? 'สุดยอดนักประดิษฐ์!' : stars === 2 ? 'ช่างฝีมือดี!' : 'นักประดิษฐ์ฝึกหัด!',
+      score, scoreLabel: `คะแนน · คอมโบสูงสุด ${best} ครั้งติดกัน`, stars, review, again: () => { sfx.pop(); intro(); } });
+  }
+  intro();
+})();
+</script>
+</body>
+</html>
